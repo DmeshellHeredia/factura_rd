@@ -1,0 +1,61 @@
+# Matriz de aceptación
+
+Fuente: [rúbrica oficial](https://factura.ia3x.com/final/#rubrica), auditada 2026-11-26. Los puntos son del **módulo completo**, repetidos como referencia y no sumables por fila. Ninguna función de H1–H9 está implementada en H0.
+
+Pruebas automáticas siempre con mocks. «Manual» significa una comprobación futura autorizada desde APK; la bitácora es la del portal académico, no un log local. Capturar fecha/hora, método/ruta, resultado y pantalla, ocultando credenciales y datos personales. Los comportamientos exclusivamente locales se demuestran con capturas/video, sin inventar entradas API.
+
+| ID / requisito oficial | Módulo / puntos | Criterio de aceptación | Prueba requerida | Evidencia requerida en bitácora / presentación | Estado |
+|---|---|---|---|---|---|
+| A01 Registro | I / 3 | Crea usuario con campos requeridos; muestra validación/duplicado | Widget + repositorio mock 201/409/422; manual | POST /usuarios y pantalla de éxito | Pendiente H1 |
+| A02 Login | I / 3 | Matrícula antes del login; token recibido sin Bearer después | Unitarias headers, 200/401; manual | POST /auth/login, luego llamada autenticada; token oculto | Pendiente H1 |
+| A03 Recuperar clave | I / 3 | Muestra clave temporal y obliga cambio; no permite módulos antes | Mock reset/login; reinicio con marca obligatoria | POST /auth/reset y /auth/cambiar-clave; pantalla con secreto oculto | Pendiente H1 |
+| A04 Cambio ordinario | I / 3 | Envía actual/nueva y mantiene UI consistente ante rechazo | Validación y mock éxito/error | POST /auth/cambiar-clave | Pendiente H1 |
+| A05 Persistencia | I / 3 | Reabrir conserva sesión válida sin pedir login | Almacén falso + integración de reinicio; manual físico | GET /auth/me y video de reapertura | Pendiente H1 |
+| A06 Expiración | I / 3 | 401 de sesión limpia datos y vuelve al login una sola vez | Mocks 401 concurrentes, pila de navegación | 401 si ocurre manualmente; prueba simulada grabada sin forzar abuso | Pendiente H1 |
+| A07 Cierre de sesión | I / 3 | Invalida token y limpia local; no vuelve atrás a datos privados | Mock logout y sin red; widget | POST /auth/logout y pantalla login | Pendiente H1 |
+| C01 Clientes lista/búsqueda | II / 3 | Lista paginada y búsqueda por campos admitidos | Mocks páginas, q y vacío | GET /clientes con parámetros | Pendiente H2 |
+| C02 Clientes CRUD | II / 3 | Crear, editar, eliminar actualiza listado y maneja rechazo | Unitarias/widget 201/200/404/409/422 | POST /clientes, PUT/DELETE /clientes/{id} | Pendiente H2 |
+| C03 RNC | II / 3 | Botón consulta y completa datos; no pierde ceros; no encontrado claro | Mock string RNC, 200/404/429 | GET /rnc/{rnc} y formulario | Pendiente H2 |
+| P01 Productos lista/búsqueda | II / 3 | Lista, busca, pagina y muestra precio/impuesto | Mock filtros/páginas/vacío | GET /productos | Pendiente H2 |
+| P02 Productos CRUD | II / 3 | Crear/editar/eliminar respetando esquema | Mock 201/200/409/422 y widgets | POST /productos, PUT/DELETE /productos/{id} | Pendiente H2 |
+| F01 Tipos 31/32 y selección | III / 4 | Elige tipo, cliente/productos, cantidades; 31 exige receptor | Widgets y modelos con fixtures | GET catálogos/clientes/productos; pantalla previa | Pendiente H3 |
+| F02 Totales previos | III / 4 | Muestra cálculo autoritativo actualizado antes de confirmar | Mock calcular con tasas/errores; no emisión | POST /facturas/calcular | Pendiente H3 |
+| F03 GPS real | III / 4 | Captura ubicación del teléfono y bloquea sin permiso/GPS | Mocks denegación + manual en teléfono real | POST /facturas con ubicación real y pantalla de permiso, datos protegidos | Pendiente H3 |
+| F04 Emisión | III / 4 | Un toque produce una solicitud; muestra resultado 31 y 32 | Mock doble toque/timeout/502/503; manual limitado | POST /facturas, NCF/estado resultantes | Pendiente H3 |
+| F05 Seguimiento DGII | III / 4 | Consulta cada 3 s sin solapar hasta es_final; cancela al salir | Reloj falso, estados enviado/final y 429 | GET /facturas/{id}/estado y resultado final | Pendiente H3 |
+| M01 Historial | IV / 3 | Más de una página accesible sin duplicación ni pérdida | Fixtures >50 registros, vacío y error | GET /facturas con pagina/por_pagina | Pendiente H4 |
+| M02 Detalle | IV / 3 | Items, totales y estado de factura correcta | Mock detalle/404 + widget | GET /facturas/{id} | Pendiente H4 |
+| M03 PDF | IV / 3 | Descarga autenticada y abre PDF válido en Android | Binario mock; manual con lector disponible/ausente | GET /facturas/{id}/pdf, PDF abierto | Pendiente H4 |
+| M04 Compartir | IV / 3 | Comparte enlace temporal sin token de sesión | Mock 201/410; share sheet manual | POST /facturas/{id}/compartir y destinatario de prueba elegido por usuario | Pendiente H4 |
+| M05 Mapa | IV / 3 | Un marcador por factura con ubicación real, incluidas páginas posteriores | Fixtures varias páginas + inspección Android | GET /facturas y captura mapa | Pendiente H4 |
+| D01 Resumen | V / 2 | Total, ITBIS y cantidad coinciden con estadisticas | Mock cifras/ceros/error + widget | GET /estadisticas y resumen | Pendiente H5 |
+| D02 Gráfico | V / 2 | Al menos un gráfico día/mes/tipo refleja API | Fixture serie + widget | Misma consulta estadisticas y gráfico visible | Pendiente H5 |
+| I01 Foto de perfil | VI / 2 | Cámara/galería actualiza foto; cancelación no modifica perfil | Mock upload y prueba física permisos/Activity | POST /auth/me/foto y perfil actualizado | Pendiente H5 |
+| I02 Foto adjunta | VI / 2 | Adjunta foto a factura, muestra resultado, respeta 6 MB y máximo 5 | Mock 201/409/413/429 + cámara física | POST/GET /facturas/{id}/adjuntos | Pendiente H5 |
+| N01 Noticias | VII / 2 | Lista con foto (o alternativa visual si null), abre detalle | Mocks paginado/detalle/404 | GET /noticias y /noticias/{id} | Pendiente H6 |
+| V01 Videos | VII / 2 | Miniatura y reproducción funcional | Mock lista + manual reproducción | GET /videos y video reproduciéndose | Pendiente H6 |
+| Q01 Leer foro | VII / 2 | Preguntas y detalle con respuestas | Mock búsqueda/página/vacío | GET /foro/preguntas y /foro/preguntas/{id} | Pendiente H6 |
+| Q02 Preguntar/responder | VII / 2 | Valida formulario y publica contenido solicitado una vez | Mock escrituras/errores + manual autorizado | POST /foro/preguntas y /foro/preguntas/{id}/respuestas | Pendiente H6 |
+| UX01 Diseño e icono | VIII / 1 | Diseño consistente e icono con avatar/cara del estudiante | Inspección tamaños/contraste/icono en launcher | Video/capturas; no llamada específica | Pendiente H7 |
+| UX02 Carga/error/validación | VIII / 1 | Cada formulario/lista muestra estados claros y error del API | Widget loading/vacío/error, validación, 401/429/red | Evidencia de errores y recuperación sin secretos | Pendiente H1–H7 |
+| E01 Declaración académica | Transversal / penalización | Modalidad individual declarada antes del 5/12/2026 según aviso transcrito; confirmar disposición con profesor | Verificación manual por estudiante | Evidencia académica conservada fuera del repositorio; H0/H0.1 no publican en el foro | Pendiente estudiante |
+| E02 APK y QR | Entrega / sin puntos separados | Enlace público descarga APK que instala en otro teléfono | Escaneo/descarga/instalación externa | QR en PDF y video/prueba instalación | Pendiente H9 |
+| E03 Video y PDF | Entrega / sin puntos separados | Video muestra módulos y aporte; PDF contiene identidad/foto y 3 QR válidos | Revisión de enlaces y contenidos | Video + PDF, enlaces repositorio/APK/video | Pendiente H9 |
+| E04 Defensa | Entrega / sin puntos separados | Explica código, decisiones, problemas y bitácora; asiste según horario | Ensayo y presentación presencial | Demostración y bitácora propia, no demo | Pendiente H9 |
+
+## Aceptación propia de H0 (sin puntuación oficial independiente)
+
+| ID | Criterio | Evidencia | Estado |
+|---|---|---|---|
+| H0-01 | Auditar entorno antes de escribir proyecto | Doctor, disco, SDK, emulador y GitHub en informe | Cumplido |
+| H0-02 | Consultar fuentes y registrar incertidumbres | Requisitos, contratos, 59 fichas y cuatro alias PATCH | Cumplido |
+| H0-03 | Base Android con identidad propuesta | main/app, Gradle/manifest y APK debug | Cumplido |
+| H0-04 | Sin módulos futuros ni dependencias anticipadas | pubspec y árbol lib | Cumplido |
+| H0-05 | analyze, test, build satisfactorios | Resultados en informe H0 | Cumplido |
+| H0-06 | Documentación y plan H0–H9 completos | README y documentos vinculados | Cumplido |
+| H0-07 | Sin commit/push/mutaciones API | Estado Git final; operaciones de investigación solo públicas | Cumplido |
+| H0-08 | No perder trabajo ni alterar remoto existente | Directorio inicialmente vacío; remoto público vacío sin cambios | Cumplido |
+
+La evaluación documental de dependencias no equivale a compilar plugins futuros. Los contratos incompletos y las comprobaciones físicas pendientes no se presentan como funcionalidad ya implementada.
+
+Actualización H0.1: los criterios H0-07/H0-08 describen el cierre histórico de H0. El commit y push iniciales están autorizados tras auditoría en H0.1, con visibilidad pública. H1 continúa pendiente. La discrepancia foro/mandato y su procedencia se documentan en REQUIREMENTS.md; no implica puntos ya obtenidos ni bloquea esta publicación técnica.
