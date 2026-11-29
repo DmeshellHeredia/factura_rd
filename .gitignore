@@ -48,6 +48,9 @@ app.*.map.json
 .widget_preview/
 
 # Credenciales, firma y configuración local
+/config/local.*.json
+!/config/local.example.json
+/.tool-state/
 .env
 .env.*
 !.env.example

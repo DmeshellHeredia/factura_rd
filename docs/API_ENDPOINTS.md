@@ -4,11 +4,11 @@ Fuente: [OpenAPI oficial](https://factura.ia3x.com/apix/docs/openapi.yaml), cons
 
 Se conserva un resumen de hechos necesarios para planificar la integración: **59 operaciones en 42 rutas** y cuatro alias PATCH. No se redistribuyen el YAML, ejemplos de credenciales, descripciones literales extensas ni esquemas completos. Los nombres de esquemas remiten a `components/schemas` de la fuente oficial, no a un archivo de este repositorio.
 
-Estado de todas las fichas: **verificado documentalmente; ejecución pendiente**. «Pendiente» en una respuesta significa que la fuente no ofrece su estructura completa, no que el body esté vacío. Los campos sin required explícito no se elevan a obligatorios. Reglas de negocio, restricciones y dependencias del alcance inicial: [API_CONTRACTS.md](API_CONTRACTS.md).
+Estado general de las fichas: **verificado documentalmente**. Las seis rutas de autenticación se observaron en H1.1/H1.2 por el estudiante; las demás siguen sin ejecución real en este proyecto. «Pendiente» en una respuesta significa que la fuente no ofrece su estructura completa, no que el body esté vacío. Los campos sin required explícito no se elevan a obligatorios. Reglas de negocio, restricciones y dependencias del alcance inicial: [API_CONTRACTS.md](API_CONTRACTS.md).
 
 Headers comunes: Authorization según cada ficha, sin Bearer en FacturaRD; Content-Type solo según el cuerpo declarado (boundary generado por el cliente para multipart). Los tipos de respuesta se indican por código. Política general de errores/rate limit: [contratos](API_CONTRACTS.md#errores-y-límites); no asumir que una operación enumera todos los errores globales.
 
-Los módulos I–VIII y sus puntos están en [requisitos](REQUIREMENTS.md). Ninguna operación de negocio está implementada.
+Los módulos I–VIII y sus puntos están en [requisitos](REQUIREMENTS.md). H1 implementó autenticación; los módulos de negocio siguen pendientes al cierre H1.2.
 
 ## Operaciones
 
@@ -25,7 +25,8 @@ Los módulos I–VIII y sus puntos están en [requisitos](REQUIREMENTS.md). Ning
   - HTTP 409: estructura pendiente de especificación.
   - HTTP 401, `application/json`: Error (esquema oficial).
   - HTTP 422, `application/json`: Error (esquema oficial).
-- Restricciones/dependencias: reglas del módulo en [contratos](API_CONTRACTS.md); detalles no publicados y ejecución real siguen pendientes.
+- Observado H1.2: dos 201 con los tipos documentados; `usuario.id`, `correo`, `nombre`, `apellido`, `matricula` string y cuatro campos no identificados. Dos 409 con `ok` bool, `mensaje` y `usuario` ausentes. No se conservan valores.
+- Restricciones/dependencias: reglas del módulo en [contratos](API_CONTRACTS.md); otros campos y errores siguen sin validación real.
 
 ### POST /auth/reset
 
@@ -38,7 +39,8 @@ Los módulos I–VIII y sus puntos están en [requisitos](REQUIREMENTS.md). Ning
 - Respuestas/errores documentados:
   - HTTP 200, `application/json`: `ok`: boolean; `mensaje`: string; `clave_temporal`: string.
   - HTTP 404: estructura pendiente de especificación.
-- Restricciones/dependencias: reglas del módulo en [contratos](API_CONTRACTS.md); detalles no publicados y ejecución real siguen pendientes.
+- Observado H1.2: un 200; `ok` bool, `mensaje` y `clave_temporal` string. No se conserva el valor temporal.
+- Restricciones/dependencias: reglas del módulo en [contratos](API_CONTRACTS.md); 404 y otros errores siguen sin validación real.
 
 ### POST /auth/login
 
@@ -51,7 +53,8 @@ Los módulos I–VIII y sus puntos están en [requisitos](REQUIREMENTS.md). Ning
 - Respuestas/errores documentados:
   - HTTP 200, `application/json`: `ok`: boolean; `mensaje`: string; `token`: string; `expira`: string / date-time; `debe_cambiar_clave`: boolean; `usuario`: Usuario (esquema oficial).
   - HTTP 401: estructura pendiente de especificación.
-- Restricciones/dependencias: reglas del módulo en [contratos](API_CONTRACTS.md); detalles no publicados y ejecución real siguen pendientes.
+- Observado H1.2: cinco 200; `ok` bool, `mensaje`, `token`, `expira` string, `debe_cambiar_clave` bool, `usuario` objeto. No se conserva el token.
+- Restricciones/dependencias: reglas del módulo en [contratos](API_CONTRACTS.md); 401 y otros errores siguen sin validación real.
 
 ### GET /auth/me
 
@@ -63,7 +66,8 @@ Los módulos I–VIII y sus puntos están en [requisitos](REQUIREMENTS.md). Ning
 - Respuestas/errores documentados:
   - HTTP 200: estructura pendiente de especificación.
   - HTTP 401, `application/json`: Error (esquema oficial).
-- Restricciones/dependencias: reglas del módulo en [contratos](API_CONTRACTS.md); detalles no publicados y ejecución real siguen pendientes.
+- Observado H1.2: cuatro 200; `ok` bool y `usuario` objeto; los cinco campos conocidos de usuario son string. Otros campos no identificados.
+- Restricciones/dependencias: reglas del módulo en [contratos](API_CONTRACTS.md); 401 autenticado real y campos adicionales siguen sin confirmar.
 
 ### POST /auth/cambiar-clave
 
@@ -76,7 +80,8 @@ Los módulos I–VIII y sus puntos están en [requisitos](REQUIREMENTS.md). Ning
 - Respuestas/errores documentados:
   - HTTP 200: estructura pendiente de especificación.
   - HTTP 401, `application/json`: Error (esquema oficial).
-- Restricciones/dependencias: reglas del módulo en [contratos](API_CONTRACTS.md); detalles no publicados y ejecución real siguen pendientes.
+- Observado H1.2: dos 200; `ok` bool y `mensaje` string. GET `/auth/me` 200 posterior a ambos cambios confirmó vigencia inmediata del token utilizado.
+- Restricciones/dependencias: reglas del módulo en [contratos](API_CONTRACTS.md); rechazo de contraseña actual incorrecta y vigencia prolongada siguen sin validar.
 
 ### POST /auth/logout
 
@@ -87,7 +92,8 @@ Los módulos I–VIII y sus puntos están en [requisitos](REQUIREMENTS.md). Ning
 - Cuerpo: no documentado; no inventar campos.
 - Respuestas/errores documentados:
   - HTTP 200, `application/json`: `ok`: boolean; `mensaje`: string; `cerrado`: string / date-time.
-- Restricciones/dependencias: reglas del módulo en [contratos](API_CONTRACTS.md); detalles no publicados y ejecución real siguen pendientes.
+- Observado H1.2: cuatro 200; `ok` bool, `mensaje` y `cerrado` string.
+- Restricciones/dependencias: reglas del módulo en [contratos](API_CONTRACTS.md); invalidación remota sin conexión no puede confirmarse.
 
 ### POST /facturas
 

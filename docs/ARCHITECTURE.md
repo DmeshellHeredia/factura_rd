@@ -1,5 +1,9 @@
 # Arquitectura propuesta
 
+> H1.D: `ApiClient` encapsula Dio e informa 401 autenticados por generación; `SessionController` concentra estado, cola de persistencia, expiración y esperas locales ante 429. `SessionStore` persiste un registro único en almacenamiento seguro; una marca independiente en el mismo almacén señala eliminaciones locales pendientes y bloquea la restauración. `app.dart` compone dependencias y `features/auth/auth_pages.dart` contiene las pantallas. La UI no conserva tokens y descarta la clave temporal al salir de su pantalla.
+
+H1.2: P01–P09 se verificaron manualmente por el estudiante en Android físico. Los 401 autenticados y la expiración real no ocurrieron en esa secuencia; siguen cubiertos por mocks. La marca independiente bloquea restauración tras eliminación pendiente, pero si fallan a la vez su escritura y el borrado del token no se garantiza el bloqueo después de reiniciar. UX02 (márgenes de validación y distinción visual de logout local/remoto), N5 (comparaciones frágiles de mensajes) y revisión visual integral se difieren a H7.
+
 ## Decisión y alcance
 
 Flutter para Android, modular por funcionalidad, con widgets → controlador de estado → repositorio concreto → cliente HTTP. Evitar capas de casos de uso, interfaces genéricas, generación de código y servicios localizadores que no resuelvan una necesidad real. H0 incluye únicamente `main.dart`, `app.dart`, tema básico y prueba de arranque; no implementa red, sesión ni funcionalidades.

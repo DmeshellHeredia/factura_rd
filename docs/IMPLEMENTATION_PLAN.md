@@ -1,16 +1,18 @@
 # Plan de implementación de FacturaRD
 
+> H1.2 reúne la validación manual P01–P09; H2 comienza únicamente tras la publicación satisfactoria de H1.2.
+
 **Objetivo:** cubrir los ocho módulos de la rúbrica y entregar APK, video, PDF y defensa antes del 9 de diciembre de 2026.
 
 **Arquitectura:** Flutter Android modular, controladores por funcionalidad y repositorios concretos. Red y sesión compartidas; sin backend propio.
 
 **Base:** [REQUIREMENTS.md](REQUIREMENTS.md), [API_CONTRACTS.md](API_CONTRACTS.md), [ARCHITECTURE.md](ARCHITECTURE.md). Pila: Flutter/Dart; dependencias se incorporan por hito según [evaluación](DEPENDENCIES.md).
 
-**Ejecución:** H0 fue aprobado documentalmente. H0.1 autoriza auditoría, commit inicial y push público; **H1–H9 siguen pendientes de autorización**. La prohibición de commit/push correspondía al cierre histórico de H0. Antes de cada hito actualizar contratos pendientes, leer sus criterios y revisar el plan técnico del cambio concreto. Fechas propuestas, no calendario oficial confirmado; zona America/Santo_Domingo.
+**Ejecución:** H0 y H0.1 están cerrados. H1.2 reúne P01–P09 aprobados según evidencia comunicada por el estudiante y UX01 probado con mocks. H2–H9 siguen pendientes hasta abrir cada hito. UX02/N5 y revisión visual de autenticación se difieren a H7. Antes de cada hito actualizar contratos pendientes y revisar criterios. Fechas propuestas, no calendario oficial confirmado; zona America/Santo_Domingo.
 
 ## Restricciones globales
 
-- Android `com.dmeshell.facturard`; matrícula académica fuera del repositorio público, formato de transporte pendiente de confirmar.
+- Android `com.dmeshell.facturard`; matrícula académica fuera del repositorio público, formato de ocho dígitos sin guion confirmado en P01.
 - Mandato prevalece; usar Authorization sin Bearer, sesiones seguras y GPS real.
 - Pruebas automáticas con mocks; sin emisiones automatizadas ni retries de emisión.
 - No servicios de pago, backend propio ni extras iniciales.
@@ -42,14 +44,14 @@ Dependencias: fuentes oficiales públicas y herramientas existentes. Archivos: d
 
 Riesgos: 9 GB libres iniciales, remoto público preexistente, documentación incompleta, restricciones de red de la sesión. Cierre: base compilable + documentos revisables + pendientes explícitos, cero mutaciones API. No requiere resolver contratos privados ni comenzar H1.
 
-## H1 — Autenticación (27 noviembre, pendiente de autorización)
+## H1 — Autenticación (H1.2 validado manualmente)
 
 Depende de H0. Confirmar matrícula de transporte y esquema `/auth/me`. Agregar dio/provider/flutter_secure_storage tras resolver compatibilidad. Crear `core/api/`, `core/storage/`, `features/auth/`, composición de sesión en `app.dart` y guardas en `core/routing/` cuando sean necesarias. Producir estado de sesión y cliente API inyectables para H2–H6.
 
-- [ ] Implementar fixtures de registro/login/reset/cambio/logout/me y tests de 401/429, error de transporte, temporal de un uso y expiración.
-- [ ] Implementar registro y login con Authorization matrícula; guardar token seguro, restaurar sesión y limpiar en logout/401.
-- [ ] Implementar recuperación que muestra temporal y bloqueo de módulos hasta cambio exitoso, incluso tras reinicio.
-- [ ] Validar formularios, navegación atrás, error del servidor y logout sin conexión; verificar en Android.
+- [x] Implementar fixtures de registro/login/reset/cambio/logout/me y tests de 401/429, error de transporte, temporal de un uso y expiración.
+- [x] Implementar registro y login con Authorization matrícula; guardar token seguro, restaurar sesión y limpiar en logout/401.
+- [x] Implementar recuperación que muestra temporal y bloqueo de módulos hasta cambio exitoso, incluso tras reinicio.
+- [x] Validar formularios, navegación atrás, error del servidor y logout sin conexión; verificar en Android físico mediante P01–P09.
 
 Riesgos: matrícula con guion, respuesta me no tipada, backups/restauración de secure storage. Cierre: todos los criterios I pasan con mocks y evidencia manual autorizada; ningún secreto en logs, ninguna ruta privada accesible sin sesión válida.
 

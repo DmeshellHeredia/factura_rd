@@ -1,5 +1,9 @@
 # Contratos del API — auditoría H0
 
+## Estado H1.2 tras P01–P09
+
+El cliente conserva `/apix`, usa matrícula local antes del login y token exacto después, sin `Bearer`, redirecciones ni reintentos automáticos. H1.D bloquea localmente registro, login y recuperación como grupo conservador tras un 429 en cualquiera de ellas; también bloquea revalidación manual tras 429 de `/auth/me`. Usa `Retry-After` o `reintentar_en`; si falta demora válida aplica 60 segundos locales. El ámbito exacto de la cuota del servidor sigue sin especificarse. P01–P09 fueron ejecutadas por el estudiante desde Android físico: 20 llamadas en el portal, 18 respuestas exitosas y dos 409 de registro duplicado. El formato local de ocho dígitos sin guion fue aceptado. Las pruebas automáticas siguen usando mocks; expiración y 401 autenticado reales no se comprobaron.
+
 Consulta: 26 de noviembre de 2026 (America/Santo_Domingo). Base: `https://factura.ia3x.com/apix`.
 
 ## Fuentes y significado de «verificado»
@@ -12,24 +16,24 @@ Consulta: 26 de noviembre de 2026 (America/Santo_Domingo). Base: `https://factur
 
 El [inventario derivado](API_ENDPOINTS.md) resume las **59 operaciones sobre 42 rutas** declaradas en OpenAPI, además de cuatro alias PATCH documentados en prosa. Cada ficha identifica método, ruta, módulo, autenticación, headers, parámetros, cuerpo, respuestas, errores, paginación, referencias y pendientes. Las restricciones del alcance inicial se desarrollan aquí; los esquemas anidados y extras remiten a la fuente oficial, sin reproducirla íntegramente. La entrada GET `/apix` se comprobó por separado, sin autenticación; no tiene paginación ni cuerpo y sus errores no están documentados.
 
-Verificado significa que está documentado por la fuente oficial; **no** que se probó en una sesión real. No hubo registro, login, reset, emisión, consultas de facturas ni creación de enlaces públicos. Incluso GET `/facturas/{id}` y GET `/facturas/{id}/estado` pueden actualizar el estado en el servidor: no se invocaron. Las fuentes de muestra son evidencia auxiliar, nunca sustituyen el mandato.
+Verificado en la auditoría H0 significa que está documentado por la fuente oficial; **no** que se probó en una sesión real. En H1.1/H1.2, el estudiante comprobó las seis rutas de autenticación descritas abajo. No se ejecutaron emisión, consultas de facturas ni creación de enlaces públicos. Incluso GET `/facturas/{id}` y GET `/facturas/{id}/estado` pueden actualizar el estado en el servidor: no se invocaron. Las fuentes de muestra son evidencia auxiliar, nunca sustituyen el mandato.
 
 ## Autenticación y sesión
 
 Un único header `Authorization`: matrícula antes del login y token exacto después, **sin Bearer**, conforme al mandato. OpenAPI acepta Bearer opcionalmente; no se utilizará. No enviar ese header a imágenes públicas, tiles, YouTube ni otros hosts.
 
-La matrícula del estudiante se conserva fuera de esta documentación pública. No es un token secreto, pero su publicación no es necesaria para desarrollar la base. Los ejemplos oficiales usan ocho dígitos sin guion y el formato académico puede incluirlo. **Pendiente confirmar el formato de transporte con el portal/profesor**; no se normalizará silenciosamente ni se probarán variantes durante H0/H0.1.
+La matrícula del estudiante se conserva fuera de esta documentación pública. No es un token secreto, pero su publicación no es necesaria para desarrollar la base. P01 confirmó que el servidor acepta el formato configurado de ocho dígitos sin guion para POST `/usuarios`; no se probaron otros formatos ni se normaliza silenciosamente el valor.
 
 | Operación | Contrato comprobado |
 |---|---|
-| Registro | POST `/usuarios`, JSON `correo`, `nombre`, `apellido`, `clave` obligatorios; clave mínimo 6. 201 con `ok`, `mensaje`, `usuario`; 409 duplicado, 401, 422. |
-| Login | POST `/auth/login`, `correo`, `clave`; 200 con `ok`, `mensaje`, `token`, `expira` date-time, `debe_cambiar_clave` boolean y `usuario`; 401 credenciales incorrectas. |
-| Recuperación | POST `/auth/reset`, `correo`; 200 con `ok`, `mensaje`, `clave_temporal`; 404 correo no registrado. Temporal válida una hora y un solo uso. Mostrarla solo en la pantalla correspondiente, nunca en logs. |
-| Cambio | POST `/auth/cambiar-clave`, `nueva` obligatoria mínimo 6, `actual` salvo sesión temporal. Respuesta 200 sin esquema completo; 401. |
-| Restauración | GET `/auth/me`, 200 sin esquema completo, 401 inválido. La muestra lee `me.usuario`, pero eso no completa el contrato formal. |
-| Salida | POST `/auth/logout`, sin cuerpo documentado; 200 `ok`, `mensaje`, `cerrado` date-time. Invalida token. |
+| Registro | POST `/usuarios`, JSON `correo`, `nombre`, `apellido`, `clave` obligatorios; clave mínimo 6. Observado 201: `ok` bool, `mensaje` string, `usuario` objeto con `id`, `correo`, `nombre`, `apellido`, `matricula` string y cuatro campos adicionales no identificados. Observado 409 duplicado: `ok` bool, `mensaje` y `usuario` ausentes. 401/422 documentados, no observados. |
+| Login | POST `/auth/login`, `correo`, `clave`; observado 200: `ok` bool, `mensaje`, `token`, `expira` string, `debe_cambiar_clave` bool y `usuario` objeto. 401 de credenciales documentado, no observado. |
+| Recuperación | POST `/auth/reset`, `correo`; observado 200: `ok` bool, `mensaje` y `clave_temporal` string. 404 correo no registrado documentado, no observado. Temporal válida una hora y un solo uso según la fuente; mostrarla solo en la pantalla correspondiente, nunca en logs. |
+| Cambio | POST `/auth/cambiar-clave`, `nueva` obligatoria mínimo 6, `actual` salvo sesión temporal. Observado 200: `ok` bool y `mensaje` string. El token usado continuó válido inmediatamente después de los cambios voluntario y obligatorio, según GET `/auth/me` 200 posterior. 401 documentado, no observado. |
+| Restauración | GET `/auth/me`, observado 200: `ok` bool y `usuario` objeto con los cinco campos de usuario conocidos como string; otros campos sin nombre ni tipo confirmado. 401 inválido documentado, no observado. |
+| Salida | POST `/auth/logout`, sin cuerpo documentado; observado 200: `ok` bool, `mensaje` y `cerrado` string. La aplicación permaneció en login tras reiniciar. |
 
-Persistir token y marca de cambio obligatorio de forma segura. Al restaurar validar sesión; ningún módulo privado será accesible mientras `debe_cambiar_clave` sea true. La duración fija del token no está documentada: usar `expira` y 401. No hay endpoint refresh documentado. Un 401 de login es error de credenciales; uno de sesión elimina estado local y vuelve al login. La persistencia de la obligación de cambiar contraseña después de reiniciar requiere pruebas simuladas y confirmación del contrato `/auth/me` en H1.
+Persistir token y marca de cambio obligatorio de forma segura. Al restaurar validar sesión; ningún módulo privado será accesible mientras `debe_cambiar_clave` sea true. La duración fija del token no está documentada: usar `expira` y 401. No hay endpoint refresh documentado. Un 401 de login es error de credenciales; uno de sesión elimina estado local y vuelve al login. P06 confirmó físicamente el bloqueo de cambio obligatorio después de reiniciar y la revalidación posterior; 401 autenticado real y expiración real continúan sin observarse.
 
 ## Clientes, productos y catálogos
 
@@ -80,7 +84,7 @@ Error común documentado: objeto con `ok` boolean, `error` string, `codigo` stri
 
 ## Pendientes priorizados
 
-1. **H1:** formato de matrícula de transporte, esquema completo `/auth/me`, persistencia de debe_cambiar_clave, expiración y comportamiento de logout sin red.
+1. **H1.2/H7:** expiración real del token, 401 autenticado real, ámbito de cuotas, respuesta ante contraseña actual incorrecta y campos adicionales no identificados en `usuario`. Mantener documentada la limitación residual de secure storage si fallan simultáneamente marca y borrado. UX02/N5 se difieren a H7.
 2. **H2:** esquemas de detalle/edición/borrado de clientes/productos; alcance real de required en PUT parcial; envoltura de `/catalogos`; límites de registros y aceptación de token en rutas descritas con matrícula.
 3. **H3:** redondeo, cantidades/precios/descuentos válidos, estructura de items calculados, reglas de receptor de 32 de monto alto, garantías de uid y recuperación de emisión incierta; límites de GPS no detallados.
 4. **H4–H6:** apertura PDF local, tamaño de página del foro, respuesta noticia detalle y respuestas POST del foro, objetos estadísticos no tipados y errores ausentes.

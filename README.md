@@ -1,8 +1,18 @@
 # FacturaRD
 
+## H1: ejecución local
+
+Copiar `config/local.example.json` a `config/local.dev.json` e introducir allí la matrícula propia. El archivo local está ignorado por Git. Ejecutar:
+
+```powershell
+flutter run --dart-define-from-file=config/local.dev.json
+```
+
+El cliente elimina sólo espacios externos; no prueba formatos alternativos. P01 confirmó que el servicio acepta la configuración local de ocho dígitos sin guion. Las pruebas automáticas usan respuestas simuladas.
+
 Proyecto académico individual de Aplicaciones Móviles del ITLA para Android, con el API del curso en DGII TesteCF. Entrega prevista: **9 de diciembre de 2026**.
 
-**Estado: base H0, auditada para publicación en H0.1.** Solo muestra la identidad de la aplicación; no registra usuarios, inicia sesiones ni emite facturas. **H1 está pendiente** y requiere autorización posterior.
+**Estado: H1.2 validado manualmente; base de autenticación para H2.** El estudiante aprobó P01–P09 desde Android físico; la bitácora registra 20 llamadas de autenticación. UX01 tiene pruebas automatizadas; su revisión visual completa se difiere a H7. [Evidencia sanitizada](docs/H1_1_REPORT.md) y [cierre H1.2](docs/H1_2_REPORT.md). H2 comienza tras publicar H1.2.
 
 ## Entorno verificado
 
@@ -12,7 +22,7 @@ Proyecto académico individual de Aplicaciones Móviles del ITLA para Android, c
 - Git **2.52.0**. Sin reinstalaciones ni cambios globales.
 - Emulador disponible `Pixel_7_2`; ningún Android conectado en la auditoría.
 
-Nombre técnico `factura_rd`; applicationId/namespace **com.dmeshell.facturard**; etiqueta Android **FacturaRD**. Dependencias directas: Flutter SDK, flutter_test y flutter_lints.
+Nombre técnico `factura_rd`; applicationId/namespace **com.dmeshell.facturard**; etiqueta Android **FacturaRD**. H1 añade dio, provider y flutter_secure_storage.
 
 ## Ejecución
 
@@ -68,7 +78,7 @@ APK: `build/app/outputs/flutter-apk/app-debug.apk`, ignorado por Git. Es revisi�
 
 Rama `main`, repositorio [DmeshellHeredia/factura_rd](https://github.com/DmeshellHeredia/factura_rd). Su visibilidad **pública fue autorizada en H0.1**, condicionada a la auditoría previa. El APK, secretos, configuración local y fuentes completas de terceros quedan fuera del repositorio.
 
-Existe una discrepancia académica: el mandato descuenta **3 puntos por trabajo individual** (máximo teórico 17/20); el aviso del foro transcrito por el estudiante fija un máximo de **15/20** y declaración **antes del 5 de diciembre de 2026**. También difieren las reglas de penalización por no declarar. Ver [disposiciones y evidencia](docs/REQUIREMENTS.md#discrepancia-con-el-aviso-del-foro). La confirmación del profesor está pendiente y no altera el alcance técnico. Confirmar el formato de matrícula de transporte antes de H1; no eliminar el guion silenciosamente. No se ha publicado en el foro.
+Existe una discrepancia académica: el mandato descuenta **3 puntos por trabajo individual** (máximo teórico 17/20); el aviso del foro transcrito por el estudiante fija un máximo de **15/20** y declaración **antes del 5 de diciembre de 2026**. También difieren las reglas de penalización por no declarar. Ver [disposiciones y evidencia](docs/REQUIREMENTS.md#discrepancia-con-el-aviso-del-foro). La confirmación del profesor está pendiente y no altera el alcance técnico. P01 confirmó el formato de transporte local de ocho dígitos; el cliente no elimina el guion silenciosamente. No se ha publicado en el foro.
 
 ## Reglas
 

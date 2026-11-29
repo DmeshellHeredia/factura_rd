@@ -1,0 +1,28 @@
+// ignore_for_file: prefer_initializing_formals
+
+enum ApiFailureKind {
+  configuration,
+  invalidRequest,
+  invalidResponse,
+  timeout,
+  network,
+  unauthorized,
+  notFound,
+  conflict,
+  validation,
+  rateLimited,
+  server,
+  unexpected,
+}
+
+/// Error seguro para UI: no conserva ni imprime credenciales o cuerpos HTTP.
+class ApiFailure implements Exception {
+  const ApiFailure(this.kind, {this.message, this.retryAfter});
+
+  final ApiFailureKind kind;
+  final String? message;
+  final Duration? retryAfter;
+
+  @override
+  String toString() => 'ApiFailure($kind)';
+}

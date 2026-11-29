@@ -1,18 +1,20 @@
 # Matriz de aceptación
 
-Fuente: [rúbrica oficial](https://factura.ia3x.com/final/#rubrica), auditada 2026-11-26. Los puntos son del **módulo completo**, repetidos como referencia y no sumables por fila. Ninguna función de H1–H9 está implementada en H0.
+> H1.2: seis rutas de autenticación verificadas manualmente por el estudiante desde Android físico; 401 autenticado y expiración reales siguen cubiertos sólo por pruebas simuladas.
 
-Pruebas automáticas siempre con mocks. «Manual» significa una comprobación futura autorizada desde APK; la bitácora es la del portal académico, no un log local. Capturar fecha/hora, método/ruta, resultado y pantalla, ocultando credenciales y datos personales. Los comportamientos exclusivamente locales se demuestran con capturas/video, sin inventar entradas API.
+Fuente: [rúbrica oficial](https://factura.ia3x.com/final/#rubrica), auditada 2026-11-26. Los puntos son del **módulo completo**, repetidos como referencia y no sumables por fila. H1 se implementó después de H0 y P01–P09 se validaron según la evidencia comunicada por el estudiante.
+
+Pruebas automáticas siempre con mocks. «Manual» significa comprobación por el estudiante desde APK; la bitácora es la del portal académico, no un log local. Capturar fecha/hora, método/ruta, resultado y pantalla, ocultando credenciales y datos personales. Los comportamientos exclusivamente locales se demuestran con capturas/video, sin inventar entradas API.
 
 | ID / requisito oficial | Módulo / puntos | Criterio de aceptación | Prueba requerida | Evidencia requerida en bitácora / presentación | Estado |
 |---|---|---|---|---|---|
-| A01 Registro | I / 3 | Crea usuario con campos requeridos; muestra validación/duplicado | Widget + repositorio mock 201/409/422; manual | POST /usuarios y pantalla de éxito | Pendiente H1 |
-| A02 Login | I / 3 | Matrícula antes del login; token recibido sin Bearer después | Unitarias headers, 200/401; manual | POST /auth/login, luego llamada autenticada; token oculto | Pendiente H1 |
-| A03 Recuperar clave | I / 3 | Muestra clave temporal y obliga cambio; no permite módulos antes | Mock reset/login; reinicio con marca obligatoria | POST /auth/reset y /auth/cambiar-clave; pantalla con secreto oculto | Pendiente H1 |
-| A04 Cambio ordinario | I / 3 | Envía actual/nueva y mantiene UI consistente ante rechazo | Validación y mock éxito/error | POST /auth/cambiar-clave | Pendiente H1 |
-| A05 Persistencia | I / 3 | Reabrir conserva sesión válida sin pedir login | Almacén falso + integración de reinicio; manual físico | GET /auth/me y video de reapertura | Pendiente H1 |
-| A06 Expiración | I / 3 | 401 de sesión limpia datos y vuelve al login una sola vez | Mocks 401 concurrentes, pila de navegación | 401 si ocurre manualmente; prueba simulada grabada sin forzar abuso | Pendiente H1 |
-| A07 Cierre de sesión | I / 3 | Invalida token y limpia local; no vuelve atrás a datos privados | Mock logout y sin red; widget | POST /auth/logout y pantalla login | Pendiente H1 |
+| A01 Registro | I / 3 | Crea usuario con campos requeridos; muestra validación/duplicado | Widget + repositorio mock 201/409/422; manual | POST /usuarios y pantalla de éxito | Aprobado H1.2; UX01 automatizado |
+| A02 Login | I / 3 | Matrícula antes del login; token recibido sin Bearer después | Unitarias headers, 200/401; manual | POST /auth/login, luego llamada autenticada; token oculto | Aprobado H1.2; 401 real pendiente |
+| A03 Recuperar clave | I / 3 | Muestra clave temporal y obliga cambio; no permite módulos antes | Mock reset/login; reinicio con marca obligatoria | POST /auth/reset y /auth/cambiar-clave; pantalla con secreto oculto | Aprobado H1.2 |
+| A04 Cambio ordinario | I / 3 | Envía actual/nueva y mantiene UI consistente ante rechazo | Validación y mock éxito/error | POST /auth/cambiar-clave | Aprobado H1.2; rechazo real pendiente |
+| A05 Persistencia | I / 3 | Reabrir conserva sesión válida sin pedir login | Almacén falso + integración de reinicio; manual físico | GET /auth/me y video de reapertura | Aprobado H1.2 |
+| A06 Expiración | I / 3 | 401 de sesión limpia datos y vuelve al login una sola vez | Mocks 401 concurrentes, pila de navegación | 401 si ocurre manualmente; prueba simulada grabada sin forzar abuso | Simulado; expiración/401 reales pendientes |
+| A07 Cierre de sesión | I / 3 | Invalida token y limpia local; no vuelve atrás a datos privados | Mock logout y sin red; widget | POST /auth/logout y pantalla login | Aprobado H1.2 |
 | C01 Clientes lista/búsqueda | II / 3 | Lista paginada y búsqueda por campos admitidos | Mocks páginas, q y vacío | GET /clientes con parámetros | Pendiente H2 |
 | C02 Clientes CRUD | II / 3 | Crear, editar, eliminar actualiza listado y maneja rechazo | Unitarias/widget 201/200/404/409/422 | POST /clientes, PUT/DELETE /clientes/{id} | Pendiente H2 |
 | C03 RNC | II / 3 | Botón consulta y completa datos; no pierde ceros; no encontrado claro | Mock string RNC, 200/404/429 | GET /rnc/{rnc} y formulario | Pendiente H2 |
@@ -58,4 +60,4 @@ Pruebas automáticas siempre con mocks. «Manual» significa una comprobación f
 
 La evaluación documental de dependencias no equivale a compilar plugins futuros. Los contratos incompletos y las comprobaciones físicas pendientes no se presentan como funcionalidad ya implementada.
 
-Actualización H0.1: los criterios H0-07/H0-08 describen el cierre histórico de H0. El commit y push iniciales están autorizados tras auditoría en H0.1, con visibilidad pública. H1 continúa pendiente. La discrepancia foro/mandato y su procedencia se documentan en REQUIREMENTS.md; no implica puntos ya obtenidos ni bloquea esta publicación técnica.
+Actualización H1.2: los criterios H0-07/H0-08 describen el cierre histórico de H0. La validación manual P01–P09 se atribuye a la evidencia comunicada por el estudiante; no implica puntos ya obtenidos. UX02, N5 y revisión visual de autenticación se difieren a H7. La discrepancia foro/mandato y su procedencia se documentan en REQUIREMENTS.md.

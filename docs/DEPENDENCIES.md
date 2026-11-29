@@ -1,6 +1,8 @@
 # Evaluación de dependencias — H0
 
-Fecha: 2026-11-26. **No se instalaron dependencias de módulos futuros.** Ejecución: Flutter SDK. Desarrollo: flutter_test y flutter_lints 6.0.0, resueltas en pubspec.lock. Solo esta base se compiló.
+> H1 añade solamente `dio`, `provider` y `flutter_secure_storage`, fijadas en `pubspec.lock`.
+
+Fecha: 2026-11-26. H0 no instaló dependencias de módulos futuros. H1 añadió solamente dio, provider y flutter_secure_storage; versiones exactas en pubspec.lock. Desarrollo: flutter_test y flutter_lints 6.0.0.
 
 Entorno: Flutter 3.47.7, Dart 3.13.5, minSdk 24, compile/target 36, AGP 9.1.0, Gradle 9.3.1, Kotlin 2.4.0, Java host 25.0.3 y objetivo Java 17. Las versiones observadas no son versiones fijadas ni una afirmación de última publicación.
 
