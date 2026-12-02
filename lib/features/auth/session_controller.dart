@@ -1,9 +1,11 @@
 import 'dart:async';
 
 import 'package:flutter/foundation.dart';
+import 'package:dio/dio.dart';
 
 import '../../core/api/api_client.dart';
 import '../../core/api/api_failure.dart';
+import '../../core/api/private_api.dart';
 import 'auth_gateway.dart';
 import 'session_store.dart';
 
@@ -19,7 +21,7 @@ enum SessionStatus {
 
 enum AuthAction { register, login, reset, change, logout, validate }
 
-class SessionController extends ChangeNotifier {
+class SessionController extends ChangeNotifier implements PrivateApi {
   SessionController({
     required AuthGateway gateway,
     required this._store,
@@ -53,12 +55,16 @@ class SessionController extends ChangeNotifier {
   Timer? _expiryTimer;
   final Map<AuthAction, DateTime> _blockedUntil = {};
   final Map<AuthAction, Timer> _rateTimers = {};
+  final Set<CancelToken> _privateRequests = {};
 
   SessionStatus get status => _status;
   String? get message => _message;
   bool get isBusy => _busy;
+  @override
   bool get canAccessPrivateArea =>
       _status == SessionStatus.authenticated && !_expired;
+  @override
+  int get sessionEpoch => _generation;
   Map<String, dynamic>? get user => _session?.user;
   bool get _expired =>
       _session != null && !_session!.expiresAt.isAfter(_clock().toUtc());
@@ -68,6 +74,38 @@ class SessionController extends ChangeNotifier {
   bool get canRetryPending =>
       !_busy && (_deletionPending || !isValidationBlocked);
   bool get isDeletionPending => _deletionPending;
+
+  @override
+  Future<Map<String, dynamic>> requestPrivate({
+    required String method,
+    required String path,
+    Map<String, dynamic>? query,
+    Map<String, dynamic>? data,
+  }) async {
+    if (!canAccessPrivateArea || _disposed || _gateway is! ApiClient) {
+      throw const ApiFailure(ApiFailureKind.unauthorized);
+    }
+    final token = _session!.token;
+    final generation = _generation;
+    final cancelToken = CancelToken();
+    _privateRequests.add(cancelToken);
+    try {
+      final result = await (_gateway).requestWithToken(
+        method: method,
+        path: path,
+        token: token,
+        query: query,
+        data: data,
+        cancelToken: cancelToken,
+      );
+      if (!_current(generation) || !canAccessPrivateArea) {
+        throw const ApiFailure(ApiFailureKind.cancelled);
+      }
+      return result;
+    } finally {
+      _privateRequests.remove(cancelToken);
+    }
+  }
 
   Future<void> retryPending() async {
     if (!canRetryPending || _disposed) return;
@@ -90,6 +128,7 @@ class SessionController extends ChangeNotifier {
   }
 
   void _bind() {
+    _cancelPrivateRequests();
     if (_gateway is ApiClient) {
       (_gateway).bindSession(
         _session?.token ?? _pending?.token,
@@ -97,6 +136,13 @@ class SessionController extends ChangeNotifier {
         _generation,
       );
     }
+  }
+
+  void _cancelPrivateRequests() {
+    for (final token in _privateRequests) {
+      token.cancel();
+    }
+    _privateRequests.clear();
   }
 
   void _scheduleExpiry() {
@@ -536,6 +582,7 @@ class SessionController extends ChangeNotifier {
   @override
   void dispose() {
     _disposed = true;
+    _cancelPrivateRequests();
     ++_generation;
     _expiryTimer?.cancel();
     for (final timer in _rateTimers.values) {

@@ -1,5 +1,9 @@
 # Inventario derivado de endpoints — H0
 
+## Estado de implementación H2
+
+Los endpoints de clientes, productos, consulta RNC y catálogos individuales están conectados en H2 y probados con mocks. H2.1 añadió evidencia física del estudiante para GET de listados y detalles, POST, PUT y DELETE de clientes/productos; véase [H2_1_REPORT.md](H2_1_REPORT.md). El agente no ejecutó solicitudes autenticadas contra el API. Las fichas separan OpenAPI de lo observado y conservan los huecos del contrato.
+
 Fuente: [OpenAPI oficial](https://factura.ia3x.com/apix/docs/openapi.yaml), consultada el 26 de noviembre de 2026 (versión documental 1.5.0). Base `https://factura.ia3x.com/apix`.
 
 Se conserva un resumen de hechos necesarios para planificar la integración: **59 operaciones en 42 rutas** y cuatro alias PATCH. No se redistribuyen el YAML, ejemplos de credenciales, descripciones literales extensas ni esquemas completos. Los nombres de esquemas remiten a `components/schemas` de la fuente oficial, no a un archivo de este repositorio.
@@ -157,7 +161,8 @@ Los módulos I–VIII y sus puntos están en [requisitos](REQUIREMENTS.md). H1 i
 - Respuestas/errores documentados:
   - HTTP 200, `application/json`: `ok`: boolean; `total`: integer; `pagina`: integer; `por_pagina`: integer; `clientes`: lista de Cliente (esquema oficial).
   - HTTP 401, `application/json`: Error (esquema oficial).
-- Restricciones/dependencias: reglas del módulo en [contratos](API_CONTRACTS.md); detalles no publicados y ejecución real siguen pendientes.
+- Observado H2.1: HTTP 200 con `ok`, `total`, `pagina`, `por_pagina` y `clientes`; listado vacío y búsqueda funcionales.
+- Restricciones/dependencias: paginación no vacía, límites y errores reales siguen pendientes; véanse [contratos](API_CONTRACTS.md).
 
 ### POST /clientes
 
@@ -171,7 +176,8 @@ Los módulos I–VIII y sus puntos están en [requisitos](REQUIREMENTS.md). H1 i
   - HTTP 201, `application/json`: `ok`: boolean; `mensaje`: string; `cliente`: Cliente (esquema oficial).
   - HTTP 409: estructura pendiente de especificación.
   - HTTP 422, `application/json`: Error (esquema oficial).
-- Restricciones/dependencias: reglas del módulo en [contratos](API_CONTRACTS.md); detalles no publicados y ejecución real siguen pendientes.
+- Observado H2.1: HTTP 201 con `ok: boolean` y `cliente: object`; se aceptó un cliente sin RNC.
+- Restricciones/dependencias: otros errores y límites reales siguen pendientes; véanse [contratos](API_CONTRACTS.md).
 
 ### GET /clientes/{id}
 
@@ -183,7 +189,8 @@ Los módulos I–VIII y sus puntos están en [requisitos](REQUIREMENTS.md). H1 i
 - Respuestas/errores documentados:
   - HTTP 200: estructura pendiente de especificación.
   - HTTP 404: estructura pendiente de especificación.
-- Restricciones/dependencias: reglas del módulo en [contratos](API_CONTRACTS.md); detalles no publicados y ejecución real siguen pendientes.
+- Observado H2.1: HTTP 200 con `ok: boolean` y `cliente: object`; `id` y `nombre` string, `rnc` nullable, `latitud`/`longitud` number o null.
+- Restricciones/dependencias: errores y campos adicionales reales siguen pendientes; véanse [contratos](API_CONTRACTS.md).
 
 ### PUT /clientes/{id}
 
@@ -197,7 +204,8 @@ Los módulos I–VIII y sus puntos están en [requisitos](REQUIREMENTS.md). H1 i
   - HTTP 200: estructura pendiente de especificación.
   - HTTP 404: estructura pendiente de especificación.
   - HTTP 422, `application/json`: Error (esquema oficial).
-- Restricciones/dependencias: reglas del módulo en [contratos](API_CONTRACTS.md); detalles no publicados y ejecución real siguen pendientes.
+- Observado H2.1: HTTP 200 con cliente actualizado. `latitud`/`longitud` aceptaron null y el GET posterior devolvió null; borrado de nombre comercial comprobado visualmente. PUT realmente parcial y borrado de RNC existente no probados.
+- Restricciones/dependencias: alcance de PUT parcial y otros borrados opcionales pendientes; véanse [contratos](API_CONTRACTS.md).
 
 ### DELETE /clientes/{id}
 
@@ -209,7 +217,8 @@ Los módulos I–VIII y sus puntos están en [requisitos](REQUIREMENTS.md). H1 i
 - Respuestas/errores documentados:
   - HTTP 200: estructura pendiente de especificación.
   - HTTP 404: estructura pendiente de especificación.
-- Restricciones/dependencias: reglas del módulo en [contratos](API_CONTRACTS.md); detalles no publicados y ejecución real siguen pendientes.
+- Observado H2.1: HTTP 200 con `ok: boolean`, sin objeto `cliente`.
+- Restricciones/dependencias: errores de borrado reales siguen pendientes; véanse [contratos](API_CONTRACTS.md).
 
 ### GET /productos
 
@@ -221,7 +230,8 @@ Los módulos I–VIII y sus puntos están en [requisitos](REQUIREMENTS.md). H1 i
 - Respuestas/errores documentados:
   - HTTP 200, `application/json`: `ok`: boolean; `total`: integer; `pagina`: integer; `por_pagina`: integer; `categorias`: lista de string; `productos`: lista de Producto (esquema oficial).
   - HTTP 401, `application/json`: Error (esquema oficial).
-- Restricciones/dependencias: reglas del módulo en [contratos](API_CONTRACTS.md); detalles no publicados y ejecución real siguen pendientes.
+- Observado H2.1: HTTP 200 con `ok`, `total`, `pagina`, `por_pagina` y `productos`; listado vacío y búsqueda funcionales.
+- Restricciones/dependencias: paginación no vacía, filtros y errores reales siguen pendientes; véanse [contratos](API_CONTRACTS.md).
 
 ### POST /productos
 
@@ -235,7 +245,8 @@ Los módulos I–VIII y sus puntos están en [requisitos](REQUIREMENTS.md). H1 i
   - HTTP 201, `application/json`: `ok`: boolean; `mensaje`: string; `producto`: Producto (esquema oficial).
   - HTTP 409: estructura pendiente de especificación.
   - HTTP 422, `application/json`: Error (esquema oficial).
-- Restricciones/dependencias: reglas del módulo en [contratos](API_CONTRACTS.md); detalles no publicados y ejecución real siguen pendientes.
+- Observado H2.1: HTTP 201 con `ok: boolean` y `producto: object`, también al omitir `codigo`. Un HTTP 422 para `nombre` de un carácter devolvió `ok:false`, `error:string` y `codigo:"NOMBRE_REQUERIDO"`; el mensaje identificó `nombre` y declaró máximo 80 caracteres. OpenAPI 1.5.0 no declara longitud mínima; no se extrapola una. Coexistencia simultánea de dos productos sin código no comprobada.
+- Restricciones/dependencias: reglas mínimas de nombre y otros errores pendientes; véanse [contratos](API_CONTRACTS.md).
 
 ### GET /productos/{id}
 
@@ -247,7 +258,8 @@ Los módulos I–VIII y sus puntos están en [requisitos](REQUIREMENTS.md). H1 i
 - Respuestas/errores documentados:
   - HTTP 200: estructura pendiente de especificación.
   - HTTP 404: estructura pendiente de especificación.
-- Restricciones/dependencias: reglas del módulo en [contratos](API_CONTRACTS.md); detalles no publicados y ejecución real siguen pendientes.
+- Observado H2.1: HTTP 200 con `ok: boolean` y `producto: object`; `id` y `nombre` string, `precio` number incluso integer, `codigo` nullable y `tasa_itbis` integer.
+- Restricciones/dependencias: errores y campos adicionales reales siguen pendientes; véanse [contratos](API_CONTRACTS.md).
 
 ### PUT /productos/{id}
 
@@ -261,7 +273,8 @@ Los módulos I–VIII y sus puntos están en [requisitos](REQUIREMENTS.md). H1 i
   - HTTP 200: estructura pendiente de especificación.
   - HTTP 404: estructura pendiente de especificación.
   - HTTP 422, `application/json`: Error (esquema oficial).
-- Restricciones/dependencias: reglas del módulo en [contratos](API_CONTRACTS.md); detalles no publicados y ejecución real siguen pendientes.
+- Observado H2.1: HTTP 200 con producto actualizado; la aceptación de un PUT estrictamente parcial no se comprobó.
+- Restricciones/dependencias: alcance de PUT parcial y errores reales pendientes; véanse [contratos](API_CONTRACTS.md).
 
 ### DELETE /productos/{id}
 
@@ -273,7 +286,8 @@ Los módulos I–VIII y sus puntos están en [requisitos](REQUIREMENTS.md). H1 i
 - Respuestas/errores documentados:
   - HTTP 200: estructura pendiente de especificación.
   - HTTP 404: estructura pendiente de especificación.
-- Restricciones/dependencias: reglas del módulo en [contratos](API_CONTRACTS.md); detalles no publicados y ejecución real siguen pendientes.
+- Observado H2.1: HTTP 200 con `ok: boolean`, sin objeto `producto`.
+- Restricciones/dependencias: errores de borrado reales siguen pendientes; véanse [contratos](API_CONTRACTS.md).
 
 ### GET /borradores
 
@@ -424,7 +438,8 @@ Los módulos I–VIII y sus puntos están en [requisitos](REQUIREMENTS.md). H1 i
 - Respuestas/errores documentados:
   - HTTP 200, `application/json`: `ok`: boolean; `catalogo`: string; `total`: integer; `items`: lista de object.
   - HTTP 404: estructura pendiente de especificación.
-- Restricciones/dependencias: reglas del módulo en [contratos](API_CONTRACTS.md); detalles no publicados y ejecución real siguen pendientes.
+- Evidencia H2.E/H2.1 del estudiante: los cinco catálogos usados por clientes/productos respondieron HTTP 200. `codigo` es string o integer en provincias (32), string en el municipio observado para `provincia=010000` (una opción), integer en tasas ITBIS (18/16/0), unidades (1–48) y bien/servicio (1/2); `nombre` es string. También se observaron siete municipios `320100`–`320700` para Santo Domingo. OpenAPI 1.5.0 declara `codigo` string para todos, en discrepancia con el servicio. El estudiante comprobó visualmente P03/P08 con el parser corregido.
+- Restricciones/dependencias: municipios acepta `provincia` como string de seis dígitos. El parser conserva ceros iniciales y rechaza códigos inválidos; no extrapolar el único municipio observado a todas las provincias. Otros catálogos y errores reales continúan pendientes. Véanse [contratos](API_CONTRACTS.md).
 
 ### GET /tasas
 

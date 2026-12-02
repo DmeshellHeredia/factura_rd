@@ -12,6 +12,8 @@ enum ApiFailureKind {
   validation,
   rateLimited,
   server,
+  cancelled,
+  uncertain,
   unexpected,
 }
 
@@ -26,3 +28,11 @@ class ApiFailure implements Exception {
   @override
   String toString() => 'ApiFailure($kind)';
 }
+
+/// Una escritura pudo aplicarse aunque la respuesta no lo confirme.
+ApiFailure mutationFailure(ApiFailure failure) => switch (failure.kind) {
+  ApiFailureKind.timeout ||
+  ApiFailureKind.network ||
+  ApiFailureKind.invalidResponse => const ApiFailure(ApiFailureKind.uncertain),
+  _ => failure,
+};

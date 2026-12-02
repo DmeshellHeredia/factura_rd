@@ -15,11 +15,11 @@ Pruebas automáticas siempre con mocks. «Manual» significa comprobación por e
 | A05 Persistencia | I / 3 | Reabrir conserva sesión válida sin pedir login | Almacén falso + integración de reinicio; manual físico | GET /auth/me y video de reapertura | Aprobado H1.2 |
 | A06 Expiración | I / 3 | 401 de sesión limpia datos y vuelve al login una sola vez | Mocks 401 concurrentes, pila de navegación | 401 si ocurre manualmente; prueba simulada grabada sin forzar abuso | Simulado; expiración/401 reales pendientes |
 | A07 Cierre de sesión | I / 3 | Invalida token y limpia local; no vuelve atrás a datos privados | Mock logout y sin red; widget | POST /auth/logout y pantalla login | Aprobado H1.2 |
-| C01 Clientes lista/búsqueda | II / 3 | Lista paginada y búsqueda por campos admitidos | Mocks páginas, q y vacío | GET /clientes con parámetros | Pendiente H2 |
-| C02 Clientes CRUD | II / 3 | Crear, editar, eliminar actualiza listado y maneja rechazo | Unitarias/widget 201/200/404/409/422 | POST /clientes, PUT/DELETE /clientes/{id} | Pendiente H2 |
-| C03 RNC | II / 3 | Botón consulta y completa datos; no pierde ceros; no encontrado claro | Mock string RNC, 200/404/429 | GET /rnc/{rnc} y formulario | Pendiente H2 |
-| P01 Productos lista/búsqueda | II / 3 | Lista, busca, pagina y muestra precio/impuesto | Mock filtros/páginas/vacío | GET /productos | Pendiente H2 |
-| P02 Productos CRUD | II / 3 | Crear/editar/eliminar respetando esquema | Mock 201/200/409/422 y widgets | POST /productos, PUT/DELETE /productos/{id} | Pendiente H2 |
+| C01 Clientes lista/búsqueda | II / 3 | Lista paginada y búsqueda por campos admitidos | Mocks páginas, q y vacío | GET /clientes con parámetros | Búsqueda y listado físico aprobados; paginación no vacía real pendiente |
+| C02 Clientes CRUD | II / 3 | Crear, editar, eliminar actualiza listado y maneja rechazo | Unitarias/widget 201/200/404/409/422 | POST /clientes, PUT/DELETE /clientes/{id} | CRUD físico aprobado; borrado de RNC existente y errores adicionales pendientes |
+| C03 RNC | II / 3 | Botón consulta y completa datos; no pierde ceros; no encontrado claro | Mock string RNC, 200/404/429 | GET /rnc/{rnc} y formulario | GET con token HTTP 200 y autocompletado confirmados; errores reales pendientes |
+| P01 Productos lista/búsqueda | II / 3 | Lista, busca, pagina y muestra precio/impuesto | Mock filtros/páginas/vacío | GET /productos | Búsqueda y listado físico aprobados; paginación no vacía real pendiente |
+| P02 Productos CRUD | II / 3 | Crear/editar/eliminar respetando esquema | Mock 201/200/409/422 y widgets | POST /productos, PUT/DELETE /productos/{id} | Dos ciclos CRUD físicos aprobados; UX04 por 422 específico pendiente H7 |
 | F01 Tipos 31/32 y selección | III / 4 | Elige tipo, cliente/productos, cantidades; 31 exige receptor | Widgets y modelos con fixtures | GET catálogos/clientes/productos; pantalla previa | Pendiente H3 |
 | F02 Totales previos | III / 4 | Muestra cálculo autoritativo actualizado antes de confirmar | Mock calcular con tasas/errores; no emisión | POST /facturas/calcular | Pendiente H3 |
 | F03 GPS real | III / 4 | Captura ubicación del teléfono y bloquea sin permiso/GPS | Mocks denegación + manual en teléfono real | POST /facturas con ubicación real y pantalla de permiso, datos protegidos | Pendiente H3 |
@@ -59,5 +59,9 @@ Pruebas automáticas siempre con mocks. «Manual» significa comprobación por e
 | H0-08 | No perder trabajo ni alterar remoto existente | Directorio inicialmente vacío; remoto público vacío sin cambios | Cumplido |
 
 La evaluación documental de dependencias no equivale a compilar plugins futuros. Los contratos incompletos y las comprobaciones físicas pendientes no se presentan como funcionalidad ya implementada.
+
+Actualización H2.E: los catálogos de provincias, municipios (solo `provincia=010000`), tasas ITBIS, unidades y bien/servicio tienen estructura observada por el estudiante y pruebas automatizadas del parser y los formularios. P03 (provincia/municipio) y P08 (tasa/unidad/bien o servicio) siguen pendientes de comprobación visual con el APK corregido; no se han creado clientes ni productos reales.
+
+Actualización H2.2: el párrafo H2.E anterior es histórico. El estudiante validó físicamente los desplegables y el cambio de provincia en P03/P08, además de P01–P12 de la secuencia H2.1. UX03 (overflow de 20 píxeles en horizontal tras borrar cliente) y UX04 (el HTTP 422 comunica `error`/`codigo`, pero la UI muestra un aviso genérico) quedan pendientes de H7. Se conservan UX02, N5 y B9. La evidencia física no reemplaza las pruebas automatizadas ni certifica escenarios no ejecutados.
 
 Actualización H1.2: los criterios H0-07/H0-08 describen el cierre histórico de H0. La validación manual P01–P09 se atribuye a la evidencia comunicada por el estudiante; no implica puntos ya obtenidos. UX02, N5 y revisión visual de autenticación se difieren a H7. La discrepancia foro/mandato y su procedencia se documentan en REQUIREMENTS.md.

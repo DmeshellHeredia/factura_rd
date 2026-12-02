@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
 import 'session_controller.dart';
+import '../home/h2_pages.dart';
 
 class AuthSessionGate extends StatefulWidget {
   const AuthSessionGate({super.key});
@@ -41,7 +42,7 @@ class _GateState extends State<AuthSessionGate> with WidgetsBindingObserver {
       SessionStatus.passwordChangeRequired => const _PasswordPage(
         requiredChange: true,
       ),
-      SessionStatus.authenticated => const _AccountPage(),
+      SessionStatus.authenticated => const _AuthenticatedHome(),
       SessionStatus.validationPending => _PendingPage(session: session),
       SessionStatus.storageFailure => _PendingPage(session: session),
     };
@@ -465,6 +466,55 @@ class _PasswordPageState extends State<_PasswordPage> {
       ),
     );
   }
+}
+
+class _AuthenticatedHome extends StatefulWidget {
+  const _AuthenticatedHome();
+  @override
+  State<_AuthenticatedHome> createState() => _AuthenticatedHomeState();
+}
+
+class _AuthenticatedHomeState extends State<_AuthenticatedHome> {
+  int index = 2;
+  final visited = <int>{2};
+  @override
+  Widget build(BuildContext context) => Column(
+    children: [
+      Expanded(
+        child: IndexedStack(
+          index: index,
+          children: [
+            visited.contains(0) ? const ClientsPage() : const SizedBox.shrink(),
+            visited.contains(1)
+                ? const ProductsPage()
+                : const SizedBox.shrink(),
+            const _AccountPage(),
+          ],
+        ),
+      ),
+      NavigationBar(
+        selectedIndex: index,
+        onDestinationSelected: (value) => setState(() {
+          index = value;
+          visited.add(value);
+        }),
+        destinations: const [
+          NavigationDestination(
+            icon: Icon(Icons.people_outline),
+            label: 'Clientes',
+          ),
+          NavigationDestination(
+            icon: Icon(Icons.inventory_2_outlined),
+            label: 'Productos',
+          ),
+          NavigationDestination(
+            icon: Icon(Icons.person_outline),
+            label: 'Cuenta',
+          ),
+        ],
+      ),
+    ],
+  );
 }
 
 class _AccountPage extends StatefulWidget {

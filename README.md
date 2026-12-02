@@ -12,7 +12,7 @@ El cliente elimina sólo espacios externos; no prueba formatos alternativos. P01
 
 Proyecto académico individual de Aplicaciones Móviles del ITLA para Android, con el API del curso en DGII TesteCF. Entrega prevista: **9 de diciembre de 2026**.
 
-**Estado: H1.2 validado manualmente; base de autenticación para H2.** El estudiante aprobó P01–P09 desde Android físico; la bitácora registra 20 llamadas de autenticación. UX01 tiene pruebas automatizadas; su revisión visual completa se difiere a H7. [Evidencia sanitizada](docs/H1_1_REPORT.md) y [cierre H1.2](docs/H1_2_REPORT.md). H2 comienza tras publicar H1.2.
+**Estado: H1.2 publicado; H2 validado físicamente y preparado para publicación.** El estudiante aprobó P01–P12 en un Xiaomi Redmi Note 12: navegación, RNC, catálogos y CRUD de clientes y productos. Los registros de prueba se eliminaron; el portal mostró 0 clientes, 0 productos y 0 facturas al cierre. La respuesta HTTP 422 de producto confirmó `codigo: NOMBRE_REQUERIDO` para un nombre de un carácter; la longitud mínima exacta sigue sin determinarse. UX03 (desbordamiento horizontal) y UX04 (feedback genérico del 422) se difieren a H7. Las pruebas automáticas usan mocks. [Evidencia H1](docs/H1_1_REPORT.md), [cierre H1.2](docs/H1_2_REPORT.md), [informe H2](docs/H2_REPORT.md), [correcciones H2.B](docs/H2_B_REPORT.md), [cierre H2.C](docs/H2_C_REPORT.md), [diagnóstico H2.D](docs/H2_D_REPORT.md), [corrección H2.E](docs/H2_E_REPORT.md), [validación H2.1](docs/H2_1_REPORT.md) y [cierre H2.2](docs/H2_2_REPORT.md).
 
 ## Entorno verificado
 
@@ -54,12 +54,12 @@ flutter run -d <id-del-emulador>
 ```powershell
 flutter analyze
 flutter test
-flutter build apk --debug
+flutter build apk --debug --dart-define-from-file=config/local.dev.json
 git status
 git diff --check
 ```
 
-APK: `build/app/outputs/flutter-apk/app-debug.apk`, ignorado por Git. Es revisión H0, no entrega final. Firma release, avatar e instalación en otro teléfono se planifican en H7/H9.
+APK: `build/app/outputs/flutter-apk/app-debug.apk`, ignorado por Git. Compilar H2 solo con al menos 8 GiB libres. Firma release, avatar e instalación en otro teléfono se planifican en H7/H9.
 
 ## Documentación
 

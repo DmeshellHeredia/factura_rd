@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:factura_rd/app.dart';
 import 'package:factura_rd/core/api/api_client.dart';
 import 'package:factura_rd/core/api/api_failure.dart';
+import 'package:factura_rd/core/api/private_api.dart';
 import 'package:factura_rd/features/auth/auth_gateway.dart';
 import 'package:factura_rd/features/auth/session_controller.dart';
 import 'package:factura_rd/features/auth/session_store.dart';
@@ -10,6 +11,35 @@ import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 void main() {
+  testWidgets('H2: navegación privada y logout vuelve al login', (
+    tester,
+  ) async {
+    final gateway = DelayedGateway()..immediate = true;
+    final controller = SessionController(gateway: gateway, store: EmptyStore());
+    await controller.restore();
+    await controller.login(email: 'persona@example.test', password: 'secreto1');
+    final private = NavigationPrivateApi();
+    await tester.pumpWidget(
+      FacturaRdApp(controller: controller, privateApi: private),
+    );
+    expect(find.byType(NavigationBar), findsOneWidget);
+    await tester.tap(find.byIcon(Icons.people_outline));
+    await tester.pumpAndSettle();
+    expect(find.text('Todavía no hay clientes.'), findsOneWidget);
+    expect(find.byKey(const Key('h2-list-error')), findsNothing);
+    await tester.tap(find.byIcon(Icons.inventory_2_outlined));
+    await tester.pumpAndSettle();
+    expect(find.text('Todavía no hay productos.'), findsOneWidget);
+    expect(find.byKey(const Key('h2-list-error')), findsNothing);
+    expect(private.calls, ['GET /apix/clientes', 'GET /apix/productos']);
+    await tester.tap(find.byIcon(Icons.person_outline));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Cerrar sesión'));
+    await tester.pumpAndSettle();
+    expect(find.text('Iniciar sesión'), findsWidgets);
+    expect(find.byType(NavigationBar), findsNothing);
+  });
+
   testWidgets('A2: cuenta abre cambio voluntario con confirmación y regreso', (
     tester,
   ) async {
@@ -516,4 +546,48 @@ class DelayedGateway implements AuthGateway {
 
   @override
   Future<String> resetPassword({required String email}) async => 'temporal';
+}
+
+class NavigationPrivateApi extends ChangeNotifier implements PrivateApi {
+  final calls = <String>[];
+  @override
+  bool get canAccessPrivateArea => true;
+  @override
+  int get sessionEpoch => 1;
+  @override
+  Future<Map<String, dynamic>> requestPrivate({
+    required String method,
+    required String path,
+    Map<String, dynamic>? query,
+    Map<String, dynamic>? data,
+  }) async {
+    calls.add('$method $path');
+    if (method != 'GET' ||
+        query?['pagina'] != 1 ||
+        query?['por_pagina'] != 20 ||
+        query?['q'] != '' ||
+        data != null) {
+      throw StateError('Solicitud privada inesperada');
+    }
+    if (path == '/apix/clientes') {
+      return {
+        'ok': true,
+        'total': 0,
+        'pagina': 1,
+        'por_pagina': 20,
+        'clientes': <Object>[],
+      };
+    }
+    if (path == '/apix/productos') {
+      return {
+        'ok': true,
+        'total': 0,
+        'pagina': 1,
+        'por_pagina': 20,
+        'categorias': <Object>[],
+        'productos': <Object>[],
+      };
+    }
+    throw StateError('Ruta privada inesperada');
+  }
 }

@@ -425,6 +425,72 @@ void main() {
       expect(adapter.requests.length, count);
     },
   );
+
+  test(
+    'H2: consulta privada usa token, parámetros y bloquea tras logout',
+    () async {
+      final adapter = QueueAdapter();
+      final api = ApiClient(
+        dio: Dio()..httpClientAdapter = adapter,
+        configuration: const AppConfig(matricula: 'TEST'),
+      );
+      final controller = SessionController(gateway: api, store: ProbeStore());
+      adapter.reply(200, loginBody());
+      await controller.login(email: 'a@b.co', password: 'abcdef');
+      adapter.reply(200, {'ok': true, 'clientes': []});
+      final result = await controller.requestPrivate(
+        method: 'GET',
+        path: '/apix/clientes',
+        query: {'q': 'prueba', 'pagina': 2},
+      );
+      expect(result['clientes'], isEmpty);
+      expect(adapter.requests.last.headers['Authorization'], 'token1');
+      expect(adapter.requests.last.uri.queryParameters['q'], 'prueba');
+      expect(adapter.requests.last.uri.queryParameters['pagina'], '2');
+      adapter.reply(200, {'ok': true});
+      await controller.logout();
+      final count = adapter.requests.length;
+      await expectLater(
+        controller.requestPrivate(method: 'GET', path: '/apix/clientes'),
+        throwsA(isA<ApiFailure>()),
+      );
+      expect(adapter.requests.length, count);
+    },
+  );
+
+  test('H2: 401 de clientes invalida sesión y solicitudes tardías', () async {
+    final adapter = QueueAdapter();
+    final api = ApiClient(
+      dio: Dio()..httpClientAdapter = adapter,
+      configuration: const AppConfig(matricula: 'TEST'),
+    );
+    final controller = SessionController(gateway: api, store: ProbeStore());
+    adapter.reply(200, loginBody());
+    await controller.login(email: 'a@b.co', password: 'abcdef');
+    final pendingResponse = adapter.defer();
+    final pending = controller.requestPrivate(
+      method: 'GET',
+      path: '/apix/clientes',
+    );
+    await Future<void>.delayed(Duration.zero);
+    adapter.reply(401, {'ok': false});
+    await expectLater(
+      controller.requestPrivate(method: 'GET', path: '/apix/productos'),
+      throwsA(isA<ApiFailure>()),
+    );
+    pendingResponse.complete(
+      ResponseBody.fromString(
+        jsonEncode({'ok': true, 'clientes': []}),
+        200,
+        headers: {
+          Headers.contentTypeHeader: [Headers.jsonContentType],
+        },
+      ),
+    );
+    await expectLater(pending, throwsA(isA<ApiFailure>()));
+    await Future<void>.delayed(Duration.zero);
+    expect(controller.status, SessionStatus.unauthenticated);
+  });
 }
 
 Map<String, Object> loginBody() => {

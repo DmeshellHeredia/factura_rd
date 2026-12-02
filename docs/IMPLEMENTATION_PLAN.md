@@ -1,6 +1,6 @@
 # Plan de implementación de FacturaRD
 
-> H1.2 reúne la validación manual P01–P09; H2 comienza únicamente tras la publicación satisfactoria de H1.2.
+> H1.2 fue publicado. H2.1 recibió validación física P01–P12 del estudiante; H2.2 documenta los contratos reales y prepara la publicación. H3 permanece pendiente.
 
 **Objetivo:** cubrir los ocho módulos de la rúbrica y entregar APK, video, PDF y defensa antes del 9 de diciembre de 2026.
 
@@ -8,7 +8,7 @@
 
 **Base:** [REQUIREMENTS.md](REQUIREMENTS.md), [API_CONTRACTS.md](API_CONTRACTS.md), [ARCHITECTURE.md](ARCHITECTURE.md). Pila: Flutter/Dart; dependencias se incorporan por hito según [evaluación](DEPENDENCIES.md).
 
-**Ejecución:** H0 y H0.1 están cerrados. H1.2 reúne P01–P09 aprobados según evidencia comunicada por el estudiante y UX01 probado con mocks. H2–H9 siguen pendientes hasta abrir cada hito. UX02/N5 y revisión visual de autenticación se difieren a H7. Antes de cada hito actualizar contratos pendientes y revisar criterios. Fechas propuestas, no calendario oficial confirmado; zona America/Santo_Domingo.
+**Ejecución:** H0 y H0.1 están cerrados. H1.2 reúne P01–P09 aprobados según evidencia comunicada por el estudiante y UX01 probado con mocks. H2.1 reúne P01–P12 de clientes/productos aprobados en el teléfono y H2.2 consolida la evidencia. H3–H9 no han comenzado. UX02, UX03, UX04, N5, B9 y revisión visual de autenticación se difieren a H7. Antes de cada hito actualizar contratos pendientes y revisar criterios. Fechas propuestas, no calendario oficial confirmado; zona America/Santo_Domingo.
 
 ## Restricciones globales
 
@@ -55,16 +55,16 @@ Depende de H0. Confirmar matrícula de transporte y esquema `/auth/me`. Agregar 
 
 Riesgos: matrícula con guion, respuesta me no tipada, backups/restauración de secure storage. Cierre: todos los criterios I pasan con mocks y evidencia manual autorizada; ningún secreto en logs, ninguna ruta privada accesible sin sesión válida.
 
-## H2 — Clientes y productos (28 noviembre)
+## H2 — Clientes y productos (validación H2.1 completada)
 
 Depende de H1; catálogos, RNC y schemas CRUD revisados. Crear `features/clients/`, `features/products/`, modelos de catálogos compartidos solo donde se utilicen. Produce selección de clientes/productos para H3.
 
-- [ ] Modelar IDs/RNC como strings, probar nulos, búsquedas vacías y paginación (20/100).
-- [ ] Implementar listas con búsqueda, crear/editar/eliminar, formularios y confirmación de borrado.
-- [ ] Añadir búsqueda RNC al cliente y catálogos oficiales; no inventar opciones.
-- [ ] Probar 404, 409, 422, 429, cancelación y actualización de listas después de CRUD.
+- [x] Modelar IDs/RNC como strings, nulos documentados, búsquedas vacías y paginación inicial 20 con mocks.
+- [x] Implementar listas con búsqueda explícita, crear/editar/eliminar, formularios y confirmación de borrado.
+- [x] Añadir búsqueda RNC por acción del usuario y catálogos oficiales sin códigos locales inventados.
+- [x] Validar P01–P12, catálogos y CRUD de ambas entidades en el dispositivo; documentar POST/GET/PUT/DELETE observados y el HTTP 422 `NOMBRE_REQUERIDO`.
 
-Riesgos: PUT parcial ambiguo, límites de registros no especificados. Cierre: CRUD de ambas entidades verificable, RNC funciona y llamadas aparecen en bitácora en pruebas manuales autorizadas.
+Riesgos residuales: PUT estrictamente parcial, borrado de RNC existente, coexistencia de dos productos sin código, paginación no vacía y otros errores no comprobados. La longitud mínima de `nombre` no está documentada; UX04 mostrará el motivo de 422 en H7. CRUD de ambas entidades, RNC y llamadas de bitácora fueron comprobados por el estudiante; las 76 llamadas adicionales incluyen revalidaciones de sesión.
 
 ## H3 — Emisión (29–30 noviembre)
 
@@ -116,6 +116,9 @@ Riesgos: servicios externos de video/noticias, paginación de foro incompleta. C
 Depende de H1–H6. Revisar todas las pantallas; producir iconos finales en recursos Android, pruebas en test/integration_test y evidencia de accesibilidad/errores.
 
 - [ ] Unificar tema, espaciado, contraste, navegación y carga/errores/vacíos; validar teclado y tamaños de texto.
+- [ ] Resolver UX03: overflow horizontal del listado de clientes tras borrar; probar alturas reducidas, teclado y orientación sin bloquear rotación.
+- [ ] Resolver UX04: aprovechar `error` y `codigo` de 422 con mensajes seguros y validaciones locales solo para restricciones confirmadas; conservar el formulario.
+- [ ] Revisar UX02, N5 y B9 junto con las regresiones de autenticación.
 - [ ] Incorporar cara/avatar del estudiante al icono con recurso suministrado/autorizado.
 - [ ] Probar flujos simulados completos, reinicio, permisos, sin red y expiración; analyze/test/build.
 - [ ] Ensayar APK en teléfono distinto, revisar permisos y preparar firma de entrega sin versionar claves.

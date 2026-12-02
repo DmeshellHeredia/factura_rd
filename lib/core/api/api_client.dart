@@ -1,11 +1,13 @@
 // ignore_for_file: prefer_initializing_formals
 
 import 'package:dio/dio.dart';
+import 'package:flutter/foundation.dart';
 
 import '../config/app_config.dart';
 import 'auth_contract_diagnostics.dart';
 import 'auth_gateway.dart';
 import 'api_failure.dart';
+import 'h2_contract_diagnostics.dart';
 
 const _officialHost = 'factura.ia3x.com';
 const _apiPrefix = '/apix/';
@@ -173,7 +175,30 @@ class ApiClient implements AuthGateway {
     required String method,
     required String path,
     Map<String, dynamic>? data,
-  }) => _send(method: method, path: path, data: data, credential: null);
+    Map<String, dynamic>? query,
+  }) => _send(
+    method: method,
+    path: path,
+    data: data,
+    query: query,
+    credential: null,
+  );
+
+  Future<Map<String, dynamic>> requestWithToken({
+    required String method,
+    required String path,
+    required String token,
+    Map<String, dynamic>? data,
+    Map<String, dynamic>? query,
+    CancelToken? cancelToken,
+  }) => _requestWithToken(
+    method: method,
+    path: path,
+    token: token,
+    data: data,
+    query: query,
+    cancelToken: cancelToken,
+  );
 
   Future<Map<String, dynamic>> _requestWithEnrollment({
     required String method,
@@ -198,6 +223,8 @@ class ApiClient implements AuthGateway {
     required String path,
     required String token,
     Map<String, dynamic>? data,
+    Map<String, dynamic>? query,
+    CancelToken? cancelToken,
   }) {
     if (token == _activeToken &&
         _activeExpiry != null &&
@@ -209,8 +236,10 @@ class ApiClient implements AuthGateway {
       method: method,
       path: path,
       data: data,
+      query: query,
       credential: token,
       authenticated: true,
+      cancelToken: cancelToken,
     );
   }
 
@@ -218,8 +247,10 @@ class ApiClient implements AuthGateway {
     required String method,
     required String path,
     required Map<String, dynamic>? data,
+    Map<String, dynamic>? query,
     required String? credential,
     bool authenticated = false,
+    CancelToken? cancelToken,
   }) async {
     if (!_isOfficialPath(path)) {
       throw const ApiFailure(ApiFailureKind.invalidRequest);
@@ -227,10 +258,17 @@ class ApiClient implements AuthGateway {
     final requestGeneration = authenticated && credential == _activeToken
         ? _activeGeneration
         : null;
+    final mutation =
+        method == 'POST' ||
+        method == 'PUT' ||
+        method == 'DELETE' ||
+        method == 'PATCH';
     try {
       final response = await _dio.request<dynamic>(
         path,
         data: data,
+        queryParameters: query,
+        cancelToken: cancelToken,
         options: Options(
           method: method,
           headers: {
@@ -249,21 +287,28 @@ class ApiClient implements AuthGateway {
         throw _failureForStatus(status, response);
       }
       final body = response.data;
-      if (body is! Map) throw const ApiFailure(ApiFailureKind.invalidResponse);
+      if (body is! Map || body.keys.any((key) => key is! String)) {
+        throw ApiFailure(
+          mutation ? ApiFailureKind.uncertain : ApiFailureKind.invalidResponse,
+        );
+      }
       final decoded = Map<String, dynamic>.from(body);
       if (decoded['ok'] != true) {
-        throw const ApiFailure(ApiFailureKind.invalidResponse);
+        throw ApiFailure(
+          mutation ? ApiFailureKind.uncertain : ApiFailureKind.invalidResponse,
+        );
       }
       return decoded;
     } on ApiFailure {
       rethrow;
     } on DioException catch (error) {
       _recordDiagnostic(method, path, null, null);
-      throw _failureForDio(error);
+      final failure = _failureForDio(error);
+      throw mutation ? mutationFailure(failure) : failure;
     } on FormatException {
-      throw const ApiFailure(ApiFailureKind.invalidResponse);
-    } catch (_) {
-      throw const ApiFailure(ApiFailureKind.unexpected);
+      throw ApiFailure(
+        mutation ? ApiFailureKind.uncertain : ApiFailureKind.invalidResponse,
+      );
     }
   }
 
@@ -273,13 +318,29 @@ class ApiClient implements AuthGateway {
     int? status,
     Object? body,
   ) {
+    if (!kDebugMode || _diagnostics == null) return;
     final entry = AuthContractDiagnostics.describe(
       method: method,
       path: path,
       status: status,
       body: body,
     );
-    if (entry != null) _diagnostics?.call(entry);
+    final h2Entry = H2ContractDiagnostics.describe(
+      method: method,
+      path: path,
+      status: status,
+      body: body,
+    );
+    if (entry != null) _diagnostics.call(entry);
+    if (h2Entry != null) _diagnostics.call(h2Entry);
+    for (final line in H2ContractDiagnostics.catalogDetails(
+      method: method,
+      path: path,
+      status: status,
+      body: body,
+    )) {
+      _diagnostics.call(line);
+    }
   }
 
   bool _isOfficialPath(String path) {
@@ -311,14 +372,17 @@ class ApiClient implements AuthGateway {
   Duration? _retryAfter(Response<dynamic> response) {
     final header = response.headers.value('retry-after');
     final seconds = int.tryParse(header ?? '');
-    if (seconds != null) return Duration(seconds: seconds);
+    if (seconds != null && seconds > 0) return Duration(seconds: seconds);
     final body = response.data;
     final retry = body is Map ? body['reintentar_en'] : null;
-    return retry is int ? Duration(seconds: retry) : null;
+    return retry is int && retry > 0
+        ? Duration(seconds: retry)
+        : const Duration(seconds: 60);
   }
 
   ApiFailure _failureForDio(DioException error) {
     return switch (error.type) {
+      DioExceptionType.cancel => const ApiFailure(ApiFailureKind.cancelled),
       DioExceptionType.connectionTimeout ||
       DioExceptionType.sendTimeout ||
       DioExceptionType.receiveTimeout => const ApiFailure(

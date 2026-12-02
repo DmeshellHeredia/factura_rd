@@ -4,6 +4,8 @@
 
 H1.2: P01–P09 se verificaron manualmente por el estudiante en Android físico. Los 401 autenticados y la expiración real no ocurrieron en esa secuencia; siguen cubiertos por mocks. La marca independiente bloquea restauración tras eliminación pendiente, pero si fallan a la vez su escritura y el borrado del token no se garantiza el bloqueo después de reiniciar. UX02 (márgenes de validación y distinción visual de logout local/remoto), N5 (comparaciones frágiles de mensajes) y revisión visual integral se difieren a H7.
 
+H2: `AuthSessionGate` muestra tres destinos solo cuando la sesión está autenticada; cada pestaña se inicializa al abrirla. `PrivateApi` deja el token en `SessionController`. Este cancela solicitudes Dio cuando cambia la generación; `PrivateListController` descarta respuestas tardías, limpia datos al cambiar de sesión y aplica espera local tras 429. Repositorios concretos interpretan clientes, productos, RNC y catálogos; formularios cargan catálogos individuales en memoria. Las rutas de formulario se cierran al invalidarse la sesión. Las búsquedas son explícitas y las mutaciones no se reintentan automáticamente. El estudiante validó físicamente los flujos CRUD, RNC y catálogos en H2.1. El diagnóstico H2 se emite solo en debug; la consulta temporal de municipios se retiró. UX03/UX04 quedan para H7.
+
 ## Decisión y alcance
 
 Flutter para Android, modular por funcionalidad, con widgets → controlador de estado → repositorio concreto → cliente HTTP. Evitar capas de casos de uso, interfaces genéricas, generación de código y servicios localizadores que no resuelvan una necesidad real. H0 incluye únicamente `main.dart`, `app.dart`, tema básico y prueba de arranque; no implementa red, sesión ni funcionalidades.
@@ -43,14 +45,14 @@ Usar `Navigator` de Flutter y rutas tipadas mediante argumentos/modelos, sin dep
 
 - H1 incorpora Dio: URL base fija HTTPS, timeouts acotados, Authorization según estado, JSON y multipart por endpoint. PDF se procesa como bytes.
 - Cliente público separado o requests sin auth para multimedia, archivos compartidos y URLs externas. No propagar token en redirecciones a otro origen.
-- Fallo de dominio sencillo con status HTTP opcional, codigo/error documentados y espera opcional; distinguir red/TLS de error de negocio y 401 de login de 401 de sesión. No exponer excepciones técnicas al usuario.
+- Fallo de dominio sencillo con tipo y espera opcional; distinguir red/TLS de error de negocio y 401 de login de 401 de sesión. H2.1 confirmó un 422 con `error` y `codigo: NOMBRE_REQUERIDO`, pero el cliente hoy descarta ambos y la UI muestra feedback genérico. UX04 en H7 debe aprovechar esos campos de forma segura, sin exponer cuerpos completos ni inventar mínimos. No exponer excepciones técnicas al usuario.
 - `flutter_secure_storage` guarda token, expiración y marca de cambio obligatorio. No guardar contraseñas, clave temporal ni sesión en preferencias sin cifrar. Revisar exclusión de backups Android en H1.
 - Salida invalida token remoto cuando sea posible y limpia siempre estado local, caches y navegación; si no hay conexión, dejar constancia de que la invalidación remota no se confirmó.
 - Ningún interceptor reemite POST de facturas. 429 muestra mensaje y tiempo de espera. Polling de estado cada 3 s, una petición a la vez y cancelable; proponer límite de espera visible y reanudación manual sin volver a emitir.
 
 ## Reglas de módulos
 
-- **Clientes/productos:** búsqueda con debounce y cancelación; formularios completos para evitar ambigüedad de PUT; confirmación de eliminación desde UI; búsqueda RNC no sustituye la validación del servidor.
+- **Clientes/productos:** búsqueda explícita y descarte de respuestas obsoletas; formularios editables para evitar ambigüedad de PUT; confirmación de eliminación desde UI; búsqueda RNC no sustituye la validación del servidor. Vaciado de coordenadas con null confirmado físicamente; borrado de nombre comercial confirmado visualmente. PUT estrictamente parcial y borrado de RNC existente siguen sin probarse.
 - **Emisión:** borrador solo en memoria durante el formulario (sin módulo de borradores remoto), cliente/productos de sesión, totales autoritativos de calcular, GPS del momento; bloquear si permiso/GPS faltan. `uid` se evaluará tras aclarar semántica, sin autorizar retries.
 - **Historial:** paginación sin duplicados por id, detalle y marcador con datos reales. PDF autenticado primero; decidir mecanismo de apertura local Android en H4. Compartir usa endpoint público temporal y share sheet, sin filtrar sesión.
 - **Dashboard:** resumen y un gráfico usando respuestas verificadas; estados de ausencia de datos, sin valores ficticios.
