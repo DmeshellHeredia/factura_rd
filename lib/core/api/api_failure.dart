@@ -14,16 +14,20 @@ enum ApiFailureKind {
   server,
   cancelled,
   uncertain,
+  ambiguous,
   unexpected,
 }
 
 /// Error seguro para UI: no conserva ni imprime credenciales o cuerpos HTTP.
 class ApiFailure implements Exception {
-  const ApiFailure(this.kind, {this.message, this.retryAfter});
+  const ApiFailure(this.kind, {this.message, this.retryAfter, this.statusCode});
 
   final ApiFailureKind kind;
   final String? message;
   final Duration? retryAfter;
+
+  /// Código HTTP cuando hubo respuesta; null para fallos locales o de transporte.
+  final int? statusCode;
 
   @override
   String toString() => 'ApiFailure($kind)';

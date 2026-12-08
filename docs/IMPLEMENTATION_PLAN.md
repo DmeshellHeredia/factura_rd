@@ -1,6 +1,6 @@
 # Plan de implementación de FacturaRD
 
-> H1.2 fue publicado. H2.1 recibió validación física P01–P12 del estudiante; H2.2 documenta los contratos reales y prepara la publicación. H3 permanece pendiente.
+> H1 y H2 se publicaron. H2.1 recibió validación física P01–P12 del estudiante. H3 y H4 se implementaron localmente: una E31 fue aceptada por DGII, dos E32 fueron recibidas y rechazadas posteriormente, y H4.C confirmó físicamente el enlace temporal. Cualquier emisión adicional requiere autorización separada; no se autoriza una tercera E32.
 
 **Objetivo:** cubrir los ocho módulos de la rúbrica y entregar APK, video, PDF y defensa antes del 9 de diciembre de 2026.
 
@@ -8,7 +8,7 @@
 
 **Base:** [REQUIREMENTS.md](REQUIREMENTS.md), [API_CONTRACTS.md](API_CONTRACTS.md), [ARCHITECTURE.md](ARCHITECTURE.md). Pila: Flutter/Dart; dependencias se incorporan por hito según [evaluación](DEPENDENCIES.md).
 
-**Ejecución:** H0 y H0.1 están cerrados. H1.2 reúne P01–P09 aprobados según evidencia comunicada por el estudiante y UX01 probado con mocks. H2.1 reúne P01–P12 de clientes/productos aprobados en el teléfono y H2.2 consolida la evidencia. H3–H9 no han comenzado. UX02, UX03, UX04, N5, B9 y revisión visual de autenticación se difieren a H7. Antes de cada hito actualizar contratos pendientes y revisar criterios. Fechas propuestas, no calendario oficial confirmado; zona America/Santo_Domingo.
+**Ejecución:** H0 y H0.1 están cerrados. H1.2 reúne P01–P09 aprobados según evidencia comunicada por el estudiante y UX01 probado con mocks. H2.1 reúne P01–P12 de clientes/productos aprobados en el teléfono y H2.2 consolida la evidencia. H3.C quedó validado físicamente; la E31 alcanzó aceptación DGII y la aceptación E32 sigue bloqueada por el resultado externo observado. H4.1 aprobó historial, detalle, PDF y ambos mapas; H4.C resolvió H4-LINK-01 y confirmó un solo POST con reapertura de la hoja desde memoria. Paginación real con varias páginas y caducidad del enlace siguen pendientes. H5–H9 no han comenzado. UX02–UX06, N5, B9 y revisión visual de autenticación se difieren a H7. Antes de cada hito actualizar contratos pendientes y revisar criterios. Fechas propuestas, no calendario oficial confirmado; zona America/Santo_Domingo.
 
 ## Restricciones globales
 
@@ -66,15 +66,15 @@ Depende de H1; catálogos, RNC y schemas CRUD revisados. Crear `features/clients
 
 Riesgos residuales: PUT estrictamente parcial, borrado de RNC existente, coexistencia de dos productos sin código, paginación no vacía y otros errores no comprobados. La longitud mínima de `nombre` no está documentada; UX04 mostrará el motivo de 422 en H7. CRUD de ambas entidades, RNC y llamadas de bitácora fueron comprobados por el estudiante; las 76 llamadas adicionales incluyen revalidaciones de sesión.
 
-## H3 — Emisión (29–30 noviembre)
+## H3 — Emisión (implementación local 2 diciembre)
 
 Depende de H1/H2, GPS físico y contratos de cálculo. Crear `features/invoices/` con modelos, repositorio y controladores de composición/seguimiento. Añadir geolocator. Produce factura/id y estado para H4/H5.
 
-- [ ] Probar cálculo simulado con tasas 18/16/0, cantidades, descuentos y errores de validación; mostrar totales del API.
-- [ ] Construir selección 31/32, cliente/productos, cantidades y resumen previo.
-- [ ] Obtener ubicación real con manejo de permisos/GPS desactivado; bloquear emisión si no disponible.
-- [ ] Proteger doble envío; manejar timeout como resultado incierto sin retries; polling cada 3 s hasta es_final con cancelación y pausa por 429.
-- [ ] Validar 201 con rechazo DGII, 502/503 y salida de pantalla; realizar emisión manual limitada solo después de autorización del hito.
+- [x] Implementar cálculo simulado con tasas 18/16/0, cantidades, descuentos y errores de validación; mostrar totales del API.
+- [x] Construir selección 31/32, cliente/productos, cantidades y resumen previo.
+- [x] Integrar GPS foreground con manejo de permisos/GPS desactivado y bloqueo sin coordenadas válidas; pendiente comprobarlo físicamente.
+- [x] Proteger doble envío; conservar resultado incierto sin retries; polling cada 3 s con pausa por 429.
+- [ ] Validar en teléfono 201 con estado DGII, 502/503 si ocurren naturalmente y salida de pantalla; emitir solo después de autorización específica H3.1. Los casos se cubren con mocks.
 
 Riesgos: disponibilidad DGII/certificado del curso, duplicación, redondeo no documentado y aceptación del receptor. Cierre: 31 y 32 con total previo, ubicación real, resultado final y evidencia en bitácora; pruebas automatizadas sin red real.
 
@@ -118,6 +118,10 @@ Depende de H1–H6. Revisar todas las pantallas; producir iconos finales en recu
 - [ ] Unificar tema, espaciado, contraste, navegación y carga/errores/vacíos; validar teclado y tamaños de texto.
 - [ ] Resolver UX03: overflow horizontal del listado de clientes tras borrar; probar alturas reducidas, teclado y orientación sin bloquear rotación.
 - [ ] Resolver UX04: aprovechar `error` y `codigo` de 422 con mensajes seguros y validaciones locales solo para restricciones confirmadas; conservar el formulario.
+- [ ] Resolver UX05: destacar los errores de GPS junto a la acción de emisión, con instrucciones accesibles y sin usar una emisión real como prueba del permiso.
+- [ ] Resolver UX06: presentar claramente recepción HTTP, rechazo fiscal final y error de consulta; mostrar el motivo DGII sanitizado sin mensajes contradictorios.
+- [ ] Formatear importes RD$ con dos decimales sin sustituir los valores calculados por el servidor.
+- [ ] Preparar la etiqueta «Descuento (RD$)» y verificar su unidad mediante `/facturas/calcular` antes de declararla como contrato confirmado.
 - [ ] Revisar UX02, N5 y B9 junto con las regresiones de autenticación.
 - [ ] Incorporar cara/avatar del estudiante al icono con recurso suministrado/autorizado.
 - [ ] Probar flujos simulados completos, reinicio, permisos, sin red y expiración; analyze/test/build.

@@ -57,6 +57,71 @@ void main() {
     expect(adapter.requests.last.headers['authorization'], 'token-de-prueba');
   });
 
+  test('H3 cálculo privado usa token de sesión sin Bearer', () async {
+    adapter.enqueueJson(200, {'ok': true, 'calculo': {}});
+    await api.requestWithToken(
+      method: 'POST',
+      path: '/apix/facturas/calcular',
+      token: 'token-de-prueba',
+      data: {'tipo_ecf': '32', 'items': []},
+    );
+    final request = adapter.requests.single;
+    expect(request.uri.path, '/apix/facturas/calcular');
+    expect(request.headers['authorization'], 'token-de-prueba');
+  });
+
+  test('H4 PDF binario usa token y exige application/pdf', () async {
+    adapter.enqueuePdf(200, '%PDF-1.4\nmock\n%%EOF');
+    final bytes = await api.requestBytesWithToken(
+      path: '/apix/facturas/f1/pdf',
+      token: 'token-de-prueba',
+    );
+    expect(bytes.take(5), '%PDF-'.codeUnits);
+    expect(adapter.requests.single.headers['authorization'], 'token-de-prueba');
+    expect(adapter.requests.single.followRedirects, isFalse);
+    adapter.enqueueText(200, '<html>error</html>');
+    await expectLater(
+      api.requestBytesWithToken(
+        path: '/apix/facturas/f1/pdf',
+        token: 'token-de-prueba',
+      ),
+      throwsA(isA<ApiFailure>()),
+    );
+  });
+
+  test(
+    'H4 compartir: HTTP 201 ilegible conserva código y etapa segura',
+    () async {
+      final entries = <String>[];
+      final diagnosticApi = ApiClient(
+        dio: Dio()..httpClientAdapter = adapter,
+        configuration: const AppConfig(matricula: 'M-TEST'),
+        diagnostics: entries.add,
+      );
+      adapter.enqueueJson(201, ['respuesta-privada']);
+      await expectLater(
+        diagnosticApi.requestWithToken(
+          method: 'POST',
+          path: '/apix/facturas/id-privado/compartir',
+          token: 'token-privado',
+          data: {'horas': 24},
+        ),
+        throwsA(
+          isA<ApiFailure>()
+              .having(
+                (failure) => failure.kind,
+                'kind',
+                ApiFailureKind.uncertain,
+              )
+              .having((failure) => failure.statusCode, 'status', 201),
+        ),
+      );
+      expect(entries.join(' '), contains('etapa=cuerpo_http_invalido'));
+      expect(entries.join(' '), isNot(contains('id-privado')));
+      expect(entries.join(' '), isNot(contains('token-privado')));
+    },
+  );
+
   test(
     'cubre reset, me, cambio y logout con token sin esquema Bearer',
     () async {
@@ -263,6 +328,9 @@ class RecordingAdapter implements HttpClientAdapter {
   void enqueueText(int status, String body) =>
       _responses.add(_AdapterResponse.text(status, body));
 
+  void enqueuePdf(int status, String body) =>
+      _responses.add(_AdapterResponse.pdf(status, body));
+
   void enqueueError(DioExceptionType type) =>
       _responses.add(_AdapterResponse.error(type));
 
@@ -289,6 +357,11 @@ class RecordingAdapter implements HttpClientAdapter {
 }
 
 class _AdapterResponse {
+  _AdapterResponse.pdf(this.status, this.body)
+    : headers = {
+        Headers.contentTypeHeader: ['application/pdf'],
+      },
+      errorType = null;
   _AdapterResponse.json(
     this.status,
     Object body, {

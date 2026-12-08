@@ -101,6 +101,8 @@ Los módulos I–VIII y sus puntos están en [requisitos](REQUIREMENTS.md). H1 i
 
 ### POST /facturas
 
+H3: un POST tras confirmación, GPS actual y UID aleatorio persistido antes del envío; sin reintento automático. HTTP 201 exige identificar la factura y nunca equivale por sí mismo a aceptación DGII. HTTP 502/503 y transporte dudoso permanecen inciertos. E31 aceptada y E32 rechazada tras recepción HTTP 201 en la comprobación física.
+
 - Módulo: III. Fuente: `paths` → `/facturas` → `post` en OpenAPI oficial.
 - Autenticación: Token de sesión.
 - Parámetros: ninguno documentado.
@@ -118,6 +120,8 @@ Los módulos I–VIII y sus puntos están en [requisitos](REQUIREMENTS.md). H1 i
 
 ### GET /facturas
 
+H3 usa esta lectura paginada para buscar un UID exacto de emisión incierta; si no aparece, conserva el bloqueo. H4 implementa el historial completo.
+
 - Módulo: IV (archivos también VI). Fuente: `paths` → `/facturas` → `get` en OpenAPI oficial.
 - Autenticación: Token de sesión.
 - Parámetros: `tipo_ecf` (query): string {31, 32, 33, 34, 44, 45}; `pagina` (query): integer; default=1; `por_pagina` (query): integer; default=50; maximum=100
@@ -128,6 +132,8 @@ Los módulos I–VIII y sus puntos están en [requisitos](REQUIREMENTS.md). H1 i
 - Restricciones/dependencias: reglas del módulo en [contratos](API_CONTRACTS.md); detalles no publicados y ejecución real siguen pendientes.
 
 ### GET /facturas/{id}
+
+H3 usa este detalle solo después de hallar un UID exacto en el listado; exige que coincida también en el detalle. H4 permite abrir cualquier factura del historial.
 
 - Módulo: IV (archivos también VI). Fuente: `paths` → `/facturas/{id}` → `get` en OpenAPI oficial.
 - Autenticación: Token de sesión.
@@ -383,6 +389,8 @@ Los módulos I–VIII y sus puntos están en [requisitos](REQUIREMENTS.md). H1 i
 
 ### POST /facturas/calcular
 
+H3: `cliente_id`/`producto_id` viajan con token de sesión, sin GPS; cada edición invalida el resumen. El servidor decide totales, `valida_para_emitir` y RFCE. Los cálculos E31/E32 se comprobaron físicamente.
+
 - Módulo: III. Fuente: `paths` → `/facturas/calcular` → `post` en OpenAPI oficial.
 - Autenticación: Matrícula o token.
 - Parámetros: ninguno documentado.
@@ -527,7 +535,7 @@ Los módulos I–VIII y sus puntos están en [requisitos](REQUIREMENTS.md). H1 i
   - `application/json`: `horas`: integer; default=24; minimum=1; maximum=168.
 - Respuestas/errores documentados:
   - HTTP 201, `application/json`: `ok`: boolean; `url`: string; `expira`: string / date-time; `horas`: integer; `whatsapp_url`: string; `mailto_url`: string.
-- Restricciones/dependencias: reglas del módulo en [contratos](API_CONTRACTS.md); detalles no publicados y ejecución real siguen pendientes.
+- Restricciones/dependencias: H4.1 observó dos HTTP 201 tras un reintento manual. H4.C corrigió el prefijo de URL y confirmó apertura y reapertura de la hoja con un solo POST nuevo. Expiración 410 pendiente. Ver [contratos](API_CONTRACTS.md).
 
 ### DELETE /facturas/{id}/compartir
 
@@ -597,6 +605,8 @@ Los módulos I–VIII y sus puntos están en [requisitos](REQUIREMENTS.md). H1 i
 - Restricciones/dependencias: fuera de alcance inicial; consultar la operación oficial antes de planificarla.
 
 ### GET /facturas/{id}/estado
+
+H3 local: polling cada 3 segundos desde un 201 `enviado`, sin solapamiento, pausa en segundo plano/pestaña oculta/logout y espera `Retry-After` tras 429. No se reemite para recuperar una consulta fallida.
 
 - Módulo: III. Fuente: `paths` → `/facturas/{id}/estado` → `get` en OpenAPI oficial.
 - Autenticación: Token de sesión.

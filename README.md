@@ -1,6 +1,6 @@
 # FacturaRD
 
-## H1: ejecución local
+## Configuración local
 
 Copiar `config/local.example.json` a `config/local.dev.json` e introducir allí la matrícula propia. El archivo local está ignorado por Git. Ejecutar:
 
@@ -12,7 +12,7 @@ El cliente elimina sólo espacios externos; no prueba formatos alternativos. P01
 
 Proyecto académico individual de Aplicaciones Móviles del ITLA para Android, con el API del curso en DGII TesteCF. Entrega prevista: **9 de diciembre de 2026**.
 
-**Estado: H1.2 publicado; H2 validado físicamente y preparado para publicación.** El estudiante aprobó P01–P12 en un Xiaomi Redmi Note 12: navegación, RNC, catálogos y CRUD de clientes y productos. Los registros de prueba se eliminaron; el portal mostró 0 clientes, 0 productos y 0 facturas al cierre. La respuesta HTTP 422 de producto confirmó `codigo: NOMBRE_REQUERIDO` para un nombre de un carácter; la longitud mínima exacta sigue sin determinarse. UX03 (desbordamiento horizontal) y UX04 (feedback genérico del 422) se difieren a H7. Las pruebas automáticas usan mocks. [Evidencia H1](docs/H1_1_REPORT.md), [cierre H1.2](docs/H1_2_REPORT.md), [informe H2](docs/H2_REPORT.md), [correcciones H2.B](docs/H2_B_REPORT.md), [cierre H2.C](docs/H2_C_REPORT.md), [diagnóstico H2.D](docs/H2_D_REPORT.md), [corrección H2.E](docs/H2_E_REPORT.md), [validación H2.1](docs/H2_1_REPORT.md) y [cierre H2.2](docs/H2_2_REPORT.md).
+**Estado: H1 y H2 publicados; H3 y H4 preparados para este checkpoint.** El estudiante aprobó P01–P12 en un Xiaomi Redmi Note 12: navegación, RNC, catálogos y CRUD de clientes y productos. H3 se comprobó físicamente con una E31 aceptada por DGII y dos E32 recibidas por el API pero rechazadas posteriormente con el mismo error externo; la causa no está demostrada y no se autoriza otra E32. H4.1 aprobó historial, detalle, estado, PDF y ambos mapas. H4.C corrigió el enlace temporal y su hoja de compartir quedó aprobada físicamente, con un solo POST y reapertura desde memoria. La paginación con varias páginas y la caducidad del enlace carecen de evidencia física. UX03–UX06 se difieren a H7. Las pruebas automáticas usan mocks. [Evidencia H1](docs/H1_1_REPORT.md), [cierre H1.2](docs/H1_2_REPORT.md), [informe H2](docs/H2_REPORT.md), [correcciones H2.B](docs/H2_B_REPORT.md), [cierre H2.C](docs/H2_C_REPORT.md), [diagnóstico H2.D](docs/H2_D_REPORT.md), [corrección H2.E](docs/H2_E_REPORT.md), [validación H2.1](docs/H2_1_REPORT.md), [cierre H2.2](docs/H2_2_REPORT.md), [informe H3](docs/H3_REPORT.md) e [informe H4](docs/H4_REPORT.md).
 
 ## Entorno verificado
 
@@ -22,7 +22,7 @@ Proyecto académico individual de Aplicaciones Móviles del ITLA para Android, c
 - Git **2.52.0**. Sin reinstalaciones ni cambios globales.
 - Emulador disponible `Pixel_7_2`; ningún Android conectado en la auditoría.
 
-Nombre técnico `factura_rd`; applicationId/namespace **com.dmeshell.facturard**; etiqueta Android **FacturaRD**. H1 añade dio, provider y flutter_secure_storage.
+Nombre técnico `factura_rd`; applicationId/namespace **com.dmeshell.facturard**; etiqueta Android **FacturaRD**. H1 añade dio, provider y flutter_secure_storage; H3 incorpora geolocator con permisos de ubicación foreground.
 
 ## Ejecución
 
@@ -59,7 +59,7 @@ git status
 git diff --check
 ```
 
-APK: `build/app/outputs/flutter-apk/app-debug.apk`, ignorado por Git. Compilar H2 solo con al menos 8 GiB libres. Firma release, avatar e instalación en otro teléfono se planifican en H7/H9.
+APK: `build/app/outputs/flutter-apk/app-debug.apk`, ignorado por Git. Compilar con al menos 8 GiB libres. H3.1 requiere instalarlo manualmente y validar GPS, cálculo y DGII con autorización separada para cada emisión. Firma release, avatar e instalación en otro teléfono se planifican en H7/H9.
 
 ## Documentación
 
@@ -73,6 +73,9 @@ APK: `build/app/outputs/flutter-apk/app-debug.apk`, ignorado por Git. Compilar H
 - [Plan H0–H9](docs/IMPLEMENTATION_PLAN.md).
 - [Matriz de aceptación](docs/ACCEPTANCE_CRITERIA.md).
 - [Fuentes y procedencia](docs/sources/README.md).
+- [Implementación local H3](docs/H3_REPORT.md) y [correcciones H3.B con protocolo físico H3.1](docs/H3_B_REPORT.md).
+- [H3.C: seguimiento DGII y evidencia física sanitizada](docs/H3_C_REPORT.md).
+- [H4/H4.C: historial, detalle, PDF y mapas validados; corrección local del enlace](docs/H4_REPORT.md).
 
 ## Repositorio y pendientes
 

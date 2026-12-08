@@ -12,3 +12,7 @@ abstract interface class PrivateApi implements Listenable {
     Map<String, dynamic>? data,
   });
 }
+
+abstract interface class PrivateBinaryApi {
+  Future<Uint8List> requestPrivateBytes(String path);
+}

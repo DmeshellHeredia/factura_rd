@@ -21,7 +21,8 @@ enum SessionStatus {
 
 enum AuthAction { register, login, reset, change, logout, validate }
 
-class SessionController extends ChangeNotifier implements PrivateApi {
+class SessionController extends ChangeNotifier
+    implements PrivateApi, PrivateBinaryApi {
   SessionController({
     required AuthGateway gateway,
     required this._store,
@@ -102,6 +103,29 @@ class SessionController extends ChangeNotifier implements PrivateApi {
         throw const ApiFailure(ApiFailureKind.cancelled);
       }
       return result;
+    } finally {
+      _privateRequests.remove(cancelToken);
+    }
+  }
+
+  @override
+  Future<Uint8List> requestPrivateBytes(String path) async {
+    if (!canAccessPrivateArea || _disposed || _gateway is! ApiClient) {
+      throw const ApiFailure(ApiFailureKind.unauthorized);
+    }
+    final generation = _generation;
+    final cancelToken = CancelToken();
+    _privateRequests.add(cancelToken);
+    try {
+      final bytes = await (_gateway).requestBytesWithToken(
+        path: path,
+        token: _session!.token,
+        cancelToken: cancelToken,
+      );
+      if (!_current(generation) || !canAccessPrivateArea) {
+        throw const ApiFailure(ApiFailureKind.cancelled);
+      }
+      return bytes;
     } finally {
       _privateRequests.remove(cancelToken);
     }

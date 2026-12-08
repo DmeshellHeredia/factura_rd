@@ -5,6 +5,7 @@ import 'package:provider/provider.dart';
 
 import 'session_controller.dart';
 import '../home/h2_pages.dart';
+import '../invoices/invoice_page.dart';
 
 class AuthSessionGate extends StatefulWidget {
   const AuthSessionGate({super.key});
@@ -475,8 +476,8 @@ class _AuthenticatedHome extends StatefulWidget {
 }
 
 class _AuthenticatedHomeState extends State<_AuthenticatedHome> {
-  int index = 2;
-  final visited = <int>{2};
+  int index = 3;
+  final visited = <int>{3};
   @override
   Widget build(BuildContext context) => Column(
     children: [
@@ -487,6 +488,24 @@ class _AuthenticatedHomeState extends State<_AuthenticatedHome> {
             visited.contains(0) ? const ClientsPage() : const SizedBox.shrink(),
             visited.contains(1)
                 ? const ProductsPage()
+                : const SizedBox.shrink(),
+            visited.contains(2)
+                ? InvoicePage(
+                    key: ValueKey(
+                      'invoice-${context.watch<SessionController>().user?['id'] ?? ''}',
+                    ),
+                    ownerId:
+                        '${context.watch<SessionController>().user?['id'] ?? ''}',
+                    visible: index == 2,
+                    onClients: () => setState(() {
+                      index = 0;
+                      visited.add(0);
+                    }),
+                    onProducts: () => setState(() {
+                      index = 1;
+                      visited.add(1);
+                    }),
+                  )
                 : const SizedBox.shrink(),
             const _AccountPage(),
           ],
@@ -506,6 +525,10 @@ class _AuthenticatedHomeState extends State<_AuthenticatedHome> {
           NavigationDestination(
             icon: Icon(Icons.inventory_2_outlined),
             label: 'Productos',
+          ),
+          NavigationDestination(
+            icon: Icon(Icons.receipt_long_outlined),
+            label: 'Facturas',
           ),
           NavigationDestination(
             icon: Icon(Icons.person_outline),

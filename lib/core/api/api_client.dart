@@ -1,6 +1,7 @@
 // ignore_for_file: prefer_initializing_formals
 
 import 'package:dio/dio.dart';
+
 import 'package:flutter/foundation.dart';
 
 import '../config/app_config.dart';
@@ -8,6 +9,8 @@ import 'auth_contract_diagnostics.dart';
 import 'auth_gateway.dart';
 import 'api_failure.dart';
 import 'h2_contract_diagnostics.dart';
+import 'h3_contract_diagnostics.dart';
+import 'h4_contract_diagnostics.dart';
 
 const _officialHost = 'factura.ia3x.com';
 const _apiPrefix = '/apix/';
@@ -200,6 +203,66 @@ class ApiClient implements AuthGateway {
     cancelToken: cancelToken,
   );
 
+  Future<Uint8List> requestBytesWithToken({
+    required String path,
+    required String token,
+    CancelToken? cancelToken,
+  }) async {
+    if (!_isOfficialPath(path) ||
+        !RegExp(r'^/apix/facturas/[^/]+/pdf$').hasMatch(path)) {
+      throw const ApiFailure(ApiFailureKind.invalidRequest);
+    }
+    if (token == _activeToken &&
+        _activeExpiry != null &&
+        !_activeExpiry!.isAfter(_clock().toUtc())) {
+      onSessionExpired?.call(_activeGeneration!);
+      throw const ApiFailure(ApiFailureKind.unauthorized);
+    }
+    try {
+      final response = await _dio.get<List<int>>(
+        path,
+        cancelToken: cancelToken,
+        options: Options(
+          responseType: ResponseType.bytes,
+          headers: {
+            'Authorization': token,
+            Headers.acceptHeader: 'application/pdf',
+          },
+        ),
+      );
+      final status = response.statusCode ?? 0;
+      if (status == 401 && token == _activeToken && _activeGeneration != null) {
+        onSessionUnauthorized?.call(_activeGeneration!);
+      }
+      if (status < 200 || status >= 300) {
+        throw _failureForStatus(status, response);
+      }
+      final mime = response.headers
+          .value(Headers.contentTypeHeader)
+          ?.split(';')
+          .first
+          .trim()
+          .toLowerCase();
+      final bytes = response.data;
+      if (mime != 'application/pdf' ||
+          bytes == null ||
+          bytes.isEmpty ||
+          bytes.length > 20 * 1024 * 1024) {
+        throw const ApiFailure(ApiFailureKind.invalidResponse);
+      }
+      if (kDebugMode) {
+        _diagnostics?.call(
+          'H4 GET /facturas/{id}/pdf HTTP $status pdf=bytes tamaño=${bytes.length}',
+        );
+      }
+      return Uint8List.fromList(bytes);
+    } on ApiFailure {
+      rethrow;
+    } on DioException catch (error) {
+      throw _failureForDio(error);
+    }
+  }
+
   Future<Map<String, dynamic>> _requestWithEnrollment({
     required String method,
     required String path,
@@ -279,7 +342,7 @@ class ApiClient implements AuthGateway {
         ),
       );
       final status = response.statusCode ?? 0;
-      _recordDiagnostic(method, path, status, response.data);
+      _recordDiagnostic(method, path, status, response.data, data);
       if (status < 200 || status >= 300) {
         if (status == 401 && requestGeneration != null) {
           onSessionUnauthorized?.call(requestGeneration);
@@ -288,21 +351,26 @@ class ApiClient implements AuthGateway {
       }
       final body = response.data;
       if (body is! Map || body.keys.any((key) => key is! String)) {
+        _recordH4ShareStage(method, path, 'cuerpo_http_invalido');
         throw ApiFailure(
           mutation ? ApiFailureKind.uncertain : ApiFailureKind.invalidResponse,
+          statusCode: status,
         );
       }
       final decoded = Map<String, dynamic>.from(body);
       if (decoded['ok'] != true) {
+        _recordH4ShareStage(method, path, 'ok_invalido');
         throw ApiFailure(
           mutation ? ApiFailureKind.uncertain : ApiFailureKind.invalidResponse,
+          statusCode: status,
         );
       }
+      _recordH4ShareStage(method, path, 'cuerpo_json_aceptado');
       return decoded;
     } on ApiFailure {
       rethrow;
     } on DioException catch (error) {
-      _recordDiagnostic(method, path, null, null);
+      _recordDiagnostic(method, path, null, null, data);
       final failure = _failureForDio(error);
       throw mutation ? mutationFailure(failure) : failure;
     } on FormatException {
@@ -317,6 +385,7 @@ class ApiClient implements AuthGateway {
     String path,
     int? status,
     Object? body,
+    Object? request,
   ) {
     if (!kDebugMode || _diagnostics == null) return;
     final entry = AuthContractDiagnostics.describe(
@@ -333,6 +402,16 @@ class ApiClient implements AuthGateway {
     );
     if (entry != null) _diagnostics.call(entry);
     if (h2Entry != null) _diagnostics.call(h2Entry);
+    final h3Entry = H3ContractDiagnostics.describe(
+      method: method,
+      path: path,
+      status: status,
+      request: request,
+      body: body,
+    );
+    if (h3Entry != null) _diagnostics.call(h3Entry);
+    final h4Entry = H4ContractDiagnostics.describe(method, path, status, body);
+    if (h4Entry != null) _diagnostics.call(h4Entry);
     for (final line in H2ContractDiagnostics.catalogDetails(
       method: method,
       path: path,
@@ -340,6 +419,14 @@ class ApiClient implements AuthGateway {
       body: body,
     )) {
       _diagnostics.call(line);
+    }
+  }
+
+  void _recordH4ShareStage(String method, String path, String stage) {
+    if (kDebugMode &&
+        method == 'POST' &&
+        RegExp(r'^/apix/facturas/[^/]+/compartir$').hasMatch(path)) {
+      _diagnostics?.call('H4 POST /facturas/{id}/compartir etapa=$stage');
     }
   }
 
@@ -356,16 +443,17 @@ class ApiClient implements AuthGateway {
 
   ApiFailure _failureForStatus(int status, Response<dynamic> response) {
     return switch (status) {
-      401 => const ApiFailure(ApiFailureKind.unauthorized),
-      404 => const ApiFailure(ApiFailureKind.notFound),
-      409 => const ApiFailure(ApiFailureKind.conflict),
-      422 => const ApiFailure(ApiFailureKind.validation),
+      401 => const ApiFailure(ApiFailureKind.unauthorized, statusCode: 401),
+      404 => const ApiFailure(ApiFailureKind.notFound, statusCode: 404),
+      409 => const ApiFailure(ApiFailureKind.conflict, statusCode: 409),
+      422 => const ApiFailure(ApiFailureKind.validation, statusCode: 422),
       429 => ApiFailure(
         ApiFailureKind.rateLimited,
         retryAfter: _retryAfter(response),
+        statusCode: 429,
       ),
-      >= 500 => const ApiFailure(ApiFailureKind.server),
-      _ => const ApiFailure(ApiFailureKind.unexpected),
+      >= 500 => ApiFailure(ApiFailureKind.server, statusCode: status),
+      _ => ApiFailure(ApiFailureKind.unexpected, statusCode: status),
     };
   }
 
