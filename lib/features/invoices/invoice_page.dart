@@ -321,7 +321,7 @@ class _InvoicePageState extends State<InvoicePage> with WidgetsBindingObserver {
       ? InvoiceHistoryPage(onNew: () => setState(() => showHistory = false))
       : ListView(
           key: const Key('invoice-scroll'),
-          padding: const EdgeInsets.all(16),
+          padding: const EdgeInsets.fromLTRB(16, 16, 16, 32),
           children: [
             TextButton.icon(
               onPressed: () => setState(() => showHistory = true),

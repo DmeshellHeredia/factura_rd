@@ -11,6 +11,34 @@ import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 void main() {
+  testWidgets('H7: en horizontal cuenta desplaza controles sobre navegación', (
+    tester,
+  ) async {
+    await tester.binding.setSurfaceSize(const Size(800, 360));
+    addTearDown(() => tester.binding.setSurfaceSize(null));
+    final gateway = DelayedGateway()..immediate = true;
+    final controller = SessionController(gateway: gateway, store: EmptyStore());
+    await controller.restore();
+    await controller.login(email: 'persona@example.test', password: 'secreto1');
+    await tester.pumpWidget(FacturaRdApp(controller: controller));
+    await tester.pumpAndSettle();
+    await tester.scrollUntilVisible(
+      find.text('Cerrar sesión'),
+      150,
+      scrollable: find
+          .descendant(
+            of: find.byType(ListView).first,
+            matching: find.byType(Scrollable),
+          )
+          .first,
+    );
+    await tester.pumpAndSettle();
+    expect(
+      tester.getBottomLeft(find.text('Cerrar sesión')).dy,
+      lessThan(tester.getTopLeft(find.byType(NavigationBar)).dy),
+    );
+    expect(tester.takeException(), isNull);
+  });
   testWidgets('H2: navegación privada y logout vuelve al login', (
     tester,
   ) async {

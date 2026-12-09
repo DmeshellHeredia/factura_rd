@@ -70,6 +70,41 @@ void main() {
     expect(request.headers['authorization'], 'token-de-prueba');
   });
 
+  test('H7 conserva error seguro del API y descarta datos sensibles', () async {
+    adapter.enqueueJson(422, {
+      'ok': false,
+      'error': 'Escribe un contenido más claro.',
+    });
+    await expectLater(
+      api.requestWithToken(
+        method: 'POST',
+        path: '/apix/foro/preguntas',
+        token: 'token-de-prueba',
+        data: {'titulo': 'Prueba', 'contenido': 'Texto'},
+      ),
+      throwsA(
+        isA<ApiFailure>().having(
+          (e) => e.message,
+          'message',
+          'Escribe un contenido más claro.',
+        ),
+      ),
+    );
+    adapter.enqueueJson(422, {
+      'ok': false,
+      'error': 'Revisa persona@example.test',
+    });
+    await expectLater(
+      api.requestWithToken(
+        method: 'POST',
+        path: '/apix/foro/preguntas',
+        token: 'token-de-prueba',
+        data: {'titulo': 'Prueba', 'contenido': 'Texto'},
+      ),
+      throwsA(isA<ApiFailure>().having((e) => e.message, 'message', isNull)),
+    );
+  });
+
   test('H4 PDF binario usa token y exige application/pdf', () async {
     adapter.enqueuePdf(200, '%PDF-1.4\nmock\n%%EOF');
     final bytes = await api.requestBytesWithToken(

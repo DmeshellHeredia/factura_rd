@@ -15,6 +15,7 @@ import '../../core/api/api_failure.dart';
 import '../../core/api/private_api.dart';
 import 'invoice_history_repository.dart';
 import 'invoice_models.dart';
+import '../profile/invoice_attachments.dart';
 
 String money(num? value) => value == null
     ? 'No disponible'
@@ -404,7 +405,7 @@ class _InvoiceHistoryPageState extends State<InvoiceHistoryPage> {
           ].whereType<String>().any((value) => value.toLowerCase().contains(q));
     }).toList();
     return ListView(
-      padding: const EdgeInsets.all(16),
+      padding: const EdgeInsets.fromLTRB(16, 16, 16, 32),
       children: [
         Wrap(
           spacing: 8,
@@ -511,6 +512,11 @@ class _InvoiceHistoryPageState extends State<InvoiceHistoryPage> {
             label: const Text('Volver al historial'),
           ),
           _detailCard(detail!, status),
+          if (widget.repository == null)
+            InvoiceAttachmentsPanel(
+              key: ValueKey('adjuntos-${detail!.id}'),
+              invoiceId: detail!.id,
+            ),
           if (busy || actionBusy) const LinearProgressIndicator(),
           Wrap(
             spacing: 8,

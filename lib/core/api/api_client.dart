@@ -1,6 +1,7 @@
 // ignore_for_file: prefer_initializing_formals
 
 import 'package:dio/dio.dart';
+import 'package:http_parser/http_parser.dart';
 
 import 'package:flutter/foundation.dart';
 
@@ -11,6 +12,7 @@ import 'api_failure.dart';
 import 'h2_contract_diagnostics.dart';
 import 'h3_contract_diagnostics.dart';
 import 'h4_contract_diagnostics.dart';
+import 'h5_contract_diagnostics.dart';
 
 const _officialHost = 'factura.ia3x.com';
 const _apiPrefix = '/apix/';
@@ -263,6 +265,116 @@ class ApiClient implements AuthGateway {
     }
   }
 
+  Future<Map<String, dynamic>> readCourseContent({
+    required String path,
+    Map<String, dynamic>? query,
+    CancelToken? cancelToken,
+  }) {
+    final allowed =
+        path == '/apix/noticias' ||
+        RegExp(r'^/apix/noticias/[0-9]+$').hasMatch(path) ||
+        path == '/apix/videos' ||
+        path == '/apix/foro/preguntas' ||
+        RegExp(r'^/apix/foro/preguntas/[^/]+$').hasMatch(path);
+    if (!allowed || !_configuration.isConfigured || !_isOfficialPath(path)) {
+      throw const ApiFailure(ApiFailureKind.invalidRequest);
+    }
+    return _send(
+      method: 'GET',
+      path: path,
+      data: null,
+      query: query,
+      credential: _configuration.transportMatricula,
+      cancelToken: cancelToken,
+    );
+  }
+
+  Future<Map<String, dynamic>> uploadImageWithToken({
+    required String path,
+    required String field,
+    required Uint8List bytes,
+    required String mime,
+    required Map<String, String> fields,
+    required String token,
+    CancelToken? cancelToken,
+  }) async {
+    final profile =
+        path == '/apix/auth/me/foto' && field == 'foto' && fields.isEmpty;
+    final attachment =
+        RegExp(r'^/apix/facturas/[^/]+/adjuntos$').hasMatch(path) &&
+        field == 'archivo' &&
+        fields.length == 1 &&
+        fields['categoria'] == 'foto';
+    if (!_isOfficialPath(path) ||
+        (!profile && !attachment) ||
+        !{'image/jpeg', 'image/png', 'image/webp'}.contains(mime) ||
+        bytes.isEmpty ||
+        bytes.length > 6 * 1024 * 1024) {
+      throw const ApiFailure(ApiFailureKind.invalidRequest);
+    }
+    if (token == _activeToken &&
+        _activeExpiry != null &&
+        !_activeExpiry!.isAfter(_clock().toUtc())) {
+      onSessionExpired?.call(_activeGeneration!);
+      throw const ApiFailure(ApiFailureKind.unauthorized);
+    }
+    final generation = token == _activeToken ? _activeGeneration : null;
+    final form = FormData.fromMap({
+      ...fields,
+      field: MultipartFile.fromBytes(
+        bytes,
+        filename:
+            'imagen.${mime == 'image/png'
+                ? 'png'
+                : mime == 'image/webp'
+                ? 'webp'
+                : 'jpg'}',
+        contentType: MediaType.parse(mime),
+      ),
+    });
+
+    try {
+      final response = await _dio.post<dynamic>(
+        path,
+        data: form,
+        cancelToken: cancelToken,
+        options: Options(
+          headers: {
+            'Authorization': token,
+            Headers.acceptHeader: Headers.jsonContentType,
+          },
+        ),
+      );
+      final status = response.statusCode ?? 0;
+      if (kDebugMode) {
+        _diagnostics?.call(
+          'H5 POST ${profile ? '/auth/me/foto' : '/facturas/{id}/adjuntos'} HTTP $status imagen=${mime == 'image/jpeg'
+              ? 'jpeg'
+              : mime == 'image/png'
+              ? 'png'
+              : 'webp'} tamano=${bytes.length <= 1024 * 1024 ? 'hasta_1MB' : 'hasta_6MB'}',
+        );
+      }
+      if (status == 401 && generation != null) {
+        onSessionUnauthorized?.call(generation);
+      }
+      if (status < 200 || status >= 300) {
+        throw _failureForStatus(status, response);
+      }
+      final body = response.data;
+      if (body is! Map ||
+          body.keys.any((key) => key is! String) ||
+          body['ok'] != true) {
+        throw const ApiFailure(ApiFailureKind.uncertain);
+      }
+      return Map<String, dynamic>.from(body);
+    } on ApiFailure {
+      rethrow;
+    } on DioException catch (error) {
+      throw mutationFailure(_failureForDio(error));
+    }
+  }
+
   Future<Map<String, dynamic>> _requestWithEnrollment({
     required String method,
     required String path,
@@ -349,6 +461,14 @@ class ApiClient implements AuthGateway {
         }
         throw _failureForStatus(status, response);
       }
+      if (method == 'POST' &&
+          (path == '/apix/foro/preguntas' ||
+              RegExp(r'^/apix/foro/preguntas/[^/]+/respuestas$')
+                  .hasMatch(path))) {
+        // The contract guarantees HTTP 201, with no response schema.
+        if (status != 201) throw const ApiFailure(ApiFailureKind.uncertain);
+        return const {};
+      }
       final body = response.data;
       if (body is! Map || body.keys.any((key) => key is! String)) {
         _recordH4ShareStage(method, path, 'cuerpo_http_invalido');
@@ -412,6 +532,8 @@ class ApiClient implements AuthGateway {
     if (h3Entry != null) _diagnostics.call(h3Entry);
     final h4Entry = H4ContractDiagnostics.describe(method, path, status, body);
     if (h4Entry != null) _diagnostics.call(h4Entry);
+    final h5Entry = H5ContractDiagnostics.describe(method, path, status, body);
+    if (h5Entry != null) _diagnostics.call(h5Entry);
     for (final line in H2ContractDiagnostics.catalogDetails(
       method: method,
       path: path,
@@ -446,7 +568,11 @@ class ApiClient implements AuthGateway {
       401 => const ApiFailure(ApiFailureKind.unauthorized, statusCode: 401),
       404 => const ApiFailure(ApiFailureKind.notFound, statusCode: 404),
       409 => const ApiFailure(ApiFailureKind.conflict, statusCode: 409),
-      422 => const ApiFailure(ApiFailureKind.validation, statusCode: 422),
+      422 => ApiFailure(
+        ApiFailureKind.validation,
+        statusCode: 422,
+        message: _safeServerMessage(response.data),
+      ),
       429 => ApiFailure(
         ApiFailureKind.rateLimited,
         retryAfter: _retryAfter(response),
@@ -455,6 +581,22 @@ class ApiClient implements AuthGateway {
       >= 500 => ApiFailure(ApiFailureKind.server, statusCode: status),
       _ => ApiFailure(ApiFailureKind.unexpected, statusCode: status),
     };
+  }
+
+  String? _safeServerMessage(Object? body) {
+    if (body is! Map) return null;
+    final value = body['error'] ?? body['mensaje'];
+    if (value is! String) return null;
+    final message = value.trim();
+    if (message.isEmpty ||
+        message.length > 160 ||
+        RegExp(
+          r'[\x00-\x1f<>@\\/]|https?:|\b\d{5,}\b|token|correo|matr[ií]cula|rnc|uid',
+          caseSensitive: false,
+        ).hasMatch(message)) {
+      return null;
+    }
+    return message;
   }
 
   Duration? _retryAfter(Response<dynamic> response) {

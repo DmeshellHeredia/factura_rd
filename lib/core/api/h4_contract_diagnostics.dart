@@ -21,7 +21,9 @@ class H4ContractDiagnostics {
           'whatsapp_url=${_type(map?['whatsapp_url'])} '
           'mailto_url=${_type(map?['mailto_url'])}';
     }
-    final route = path == '/apix/facturas'
+    final route = path == '/apix/facturas/calcular'
+        ? '/facturas/calcular'
+        : path == '/apix/facturas'
         ? '/facturas'
         : RegExp(r'^/apix/facturas/[^/]+/estado$').hasMatch(path)
         ? '/facturas/{id}/estado'

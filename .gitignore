@@ -67,6 +67,9 @@ android/local.properties
 *.key
 *.hprof
 
+# Retrato fuente de alta resolución; solo se publican los mipmaps del icono.
+/assets/icon/avatar_square.png
+
 # Fuentes web consultadas: contienen credenciales públicas demo y código ajeno.
 # Se conservan localmente para auditoría; no forman parte de la aplicación.
 docs/sources/demo-app.js

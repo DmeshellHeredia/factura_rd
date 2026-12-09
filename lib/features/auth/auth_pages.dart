@@ -6,6 +6,10 @@ import 'package:provider/provider.dart';
 import 'session_controller.dart';
 import '../home/h2_pages.dart';
 import '../invoices/invoice_page.dart';
+import '../dashboard/dashboard_page.dart';
+import '../profile/profile_photo_panel.dart';
+import '../content/content_page.dart';
+import '../content/content_repository.dart';
 
 class AuthSessionGate extends StatefulWidget {
   const AuthSessionGate({super.key});
@@ -48,7 +52,23 @@ class _GateState extends State<AuthSessionGate> with WidgetsBindingObserver {
       SessionStatus.storageFailure => _PendingPage(session: session),
     };
     return Scaffold(
-      appBar: AppBar(title: const Text('FacturaRD')),
+      appBar: AppBar(
+        title: const Text('FacturaRD'),
+        actions: [
+          if (session.status == SessionStatus.authenticated)
+            IconButton(
+              tooltip: 'Contenido',
+              icon: const Icon(Icons.article_outlined),
+              onPressed: () => Navigator.of(context).push(
+                MaterialPageRoute<void>(
+                  builder: (_) => ContentPage(
+                    repository: ContentRepository(session, session),
+                  ),
+                ),
+              ),
+            ),
+        ],
+      ),
       body: SafeArea(child: page),
     );
   }
@@ -476,8 +496,8 @@ class _AuthenticatedHome extends StatefulWidget {
 }
 
 class _AuthenticatedHomeState extends State<_AuthenticatedHome> {
-  int index = 3;
-  final visited = <int>{3};
+  int index = 4;
+  final visited = <int>{4};
   @override
   Widget build(BuildContext context) => Column(
     children: [
@@ -485,25 +505,28 @@ class _AuthenticatedHomeState extends State<_AuthenticatedHome> {
         child: IndexedStack(
           index: index,
           children: [
-            visited.contains(0) ? const ClientsPage() : const SizedBox.shrink(),
-            visited.contains(1)
+            visited.contains(0)
+                ? const DashboardPage()
+                : const SizedBox.shrink(),
+            visited.contains(1) ? const ClientsPage() : const SizedBox.shrink(),
+            visited.contains(2)
                 ? const ProductsPage()
                 : const SizedBox.shrink(),
-            visited.contains(2)
+            visited.contains(3)
                 ? InvoicePage(
                     key: ValueKey(
                       'invoice-${context.watch<SessionController>().user?['id'] ?? ''}',
                     ),
                     ownerId:
                         '${context.watch<SessionController>().user?['id'] ?? ''}',
-                    visible: index == 2,
+                    visible: index == 3,
                     onClients: () => setState(() {
-                      index = 0;
-                      visited.add(0);
-                    }),
-                    onProducts: () => setState(() {
                       index = 1;
                       visited.add(1);
+                    }),
+                    onProducts: () => setState(() {
+                      index = 2;
+                      visited.add(2);
                     }),
                   )
                 : const SizedBox.shrink(),
@@ -512,12 +535,19 @@ class _AuthenticatedHomeState extends State<_AuthenticatedHome> {
         ),
       ),
       NavigationBar(
+        height: MediaQuery.orientationOf(context) == Orientation.landscape
+            ? 64
+            : 80,
         selectedIndex: index,
         onDestinationSelected: (value) => setState(() {
           index = value;
           visited.add(value);
         }),
         destinations: const [
+          NavigationDestination(
+            icon: Icon(Icons.home_outlined),
+            label: 'Inicio',
+          ),
           NavigationDestination(
             icon: Icon(Icons.people_outline),
             label: 'Clientes',
@@ -558,20 +588,19 @@ class _AccountPageState extends State<_AccountPage> {
         onCancel: () => setState(() => changing = false),
       );
     }
-    return Center(
-      child: Column(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          const Text('Sesión autenticada'),
-          if (s.message != null) Text(s.message!),
-          const SizedBox(height: 16),
-          FilledButton(
-            onPressed: s.isBusy ? null : () => setState(() => changing = true),
-            child: const Text('Cambiar contraseña'),
-          ),
-          TextButton(onPressed: s.logout, child: const Text('Cerrar sesión')),
-        ],
-      ),
+    return ListView(
+      padding: const EdgeInsets.fromLTRB(16, 16, 16, 32),
+      children: [
+        const ProfilePhotoPanel(),
+        const Text('Sesión autenticada'),
+        if (s.message != null) Text(s.message!),
+        const SizedBox(height: 16),
+        FilledButton(
+          onPressed: s.isBusy ? null : () => setState(() => changing = true),
+          child: const Text('Cambiar contraseña'),
+        ),
+        TextButton(onPressed: s.logout, child: const Text('Cerrar sesión')),
+      ],
     );
   }
 }

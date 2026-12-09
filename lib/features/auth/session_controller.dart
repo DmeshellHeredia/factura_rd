@@ -22,7 +22,7 @@ enum SessionStatus {
 enum AuthAction { register, login, reset, change, logout, validate }
 
 class SessionController extends ChangeNotifier
-    implements PrivateApi, PrivateBinaryApi {
+    implements PrivateApi, PrivateBinaryApi, PrivateImageApi, CourseContentApi {
   SessionController({
     required AuthGateway gateway,
     required this._store,
@@ -129,6 +129,76 @@ class SessionController extends ChangeNotifier
     } finally {
       _privateRequests.remove(cancelToken);
     }
+  }
+
+  @override
+  Future<Map<String, dynamic>> uploadPrivateImage({
+    required String path,
+    required String field,
+    required Uint8List bytes,
+    required String mime,
+    Map<String, String> fields = const {},
+  }) async {
+    if (!canAccessPrivateArea || _disposed || _gateway is! ApiClient) {
+      throw const ApiFailure(ApiFailureKind.unauthorized);
+    }
+    final generation = _generation;
+    final cancelToken = CancelToken();
+    _privateRequests.add(cancelToken);
+    try {
+      final result = await (_gateway).uploadImageWithToken(
+        path: path,
+        field: field,
+        bytes: bytes,
+        mime: mime,
+        fields: fields,
+        token: _session!.token,
+        cancelToken: cancelToken,
+      );
+      if (!_current(generation) || !canAccessPrivateArea) {
+        throw const ApiFailure(ApiFailureKind.cancelled);
+      }
+      return result;
+    } finally {
+      _privateRequests.remove(cancelToken);
+    }
+  }
+
+  @override
+  Future<Map<String, dynamic>> readCourseContent({
+    required String path,
+    Map<String, dynamic>? query,
+  }) async {
+    if (!canAccessPrivateArea || _disposed || _gateway is! ApiClient) {
+      throw const ApiFailure(ApiFailureKind.unauthorized);
+    }
+    final generation = _generation;
+    final cancelToken = CancelToken();
+    _privateRequests.add(cancelToken);
+    try {
+      final result = await (_gateway).readCourseContent(
+        path: path,
+        query: query,
+        cancelToken: cancelToken,
+      );
+      if (!_current(generation) || !canAccessPrivateArea) {
+        throw const ApiFailure(ApiFailureKind.cancelled);
+      }
+      return result;
+    } finally {
+      _privateRequests.remove(cancelToken);
+    }
+  }
+
+  void updateProfilePhoto(String url) {
+    if (!canAccessPrivateArea || _session == null) return;
+    _session = ApiSession(
+      token: _session!.token,
+      expiresAt: _session!.expiresAt,
+      mustChangePassword: _session!.mustChangePassword,
+      user: {..._session!.user, 'foto_url': url},
+    );
+    notifyListeners();
   }
 
   Future<void> retryPending() async {

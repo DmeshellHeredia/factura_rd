@@ -26,3 +26,7 @@ Se consultó Context7 (resolve-library-id y query-docs) para Flutter y los diez 
 Comparar mínimos no equivale a resolver/compilar plugins. Se pospone deliberadamente esa instalación para respetar H0. Por hito: escoger release estable, resolver pubspec/lock, revisar transitivas y AGP, analizar, probar y compilar Android. Si hay incompatibilidad con AGP 9, evaluar versión compatible o ajuste local mínimo con evidencia, sin reinstalar herramientas globales.
 
 No añadir ahora paquetes de apertura PDF, reproducción embebida, compresión adicional ni mapas de pago. H4 decidirá mecanismo mínimo de apertura local autenticada; H6 probará reproducción por URL oficial; H5 evaluará dimensiones/calidad de image_picker antes de justificar otro paquete.
+
+Actualización H5: pub resolvió image_picker 1.2.4, fl_chart 1.3.2 y http_parser 4.1.2 como dependencia directa para MIME multipart. Se usan dimensiones/calidad de image_picker; no se agregó compresor ni permisos amplios. Validación física aprobada posteriormente.
+
+Actualización H6: `url_launcher 6.3.3` quedó resuelto para abrir la URL HTTPS oficial de videos en una aplicación externa. La reproducción real en Android fue aprobada posteriormente.

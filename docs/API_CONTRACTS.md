@@ -91,6 +91,8 @@ H4 implementa el historial con `tipo_ecf`, `pagina` y `por_pagina=50`. La búsqu
 - Adjunto: POST `/facturas/{id}/adjuntos`, multipart `archivo`, `categoria` (`recibo`, `firma`, `foto`, `otro`, default otro), `descripcion`; alternativa JSON base64. Máximo 5 por factura, 6 MB por archivo, reducción a 1600 px; 201 `ok`, `mensaje`, `adjunto`; 409 y 413. Adjuntos tienen id, categoria, descripcion, url, mime, tamano, ancho, alto, creado. H5 elegirá `categoria: foto`.
 - GET `/estadisticas`: filtros desde/hasta date; resumen con facturas, total, itbis, promedio, factura_mayor, clientes, productos, borradores; por_estado, por_tipo, por_forma_pago, por_dia, por_mes, top_clientes y top_productos. Excluye rechazadas de totales. Algunas subestructuras son objetos abiertos: no asumir campos.
 - Noticias: lista paginada, foto nullable; detalle devuelve contenido según descripción/muestra, pero esquema completo pendiente. Videos: miniatura, url, embed, codigo_youtube, nombre, id. Elegir reproducción mediante URL oficial en H6 y validar en teléfono.
+
+H6 local: GET `/noticias` acepta `pagina` y `por_pagina`; la app usa 10 por página y exige `ok`, `total`, `pagina`, `noticias`. El detalle GET `/noticias/{id}` incluye `contenido` según la descripción oficial; la forma envolvente concreta sigue pendiente de H6.1. GET `/videos` aporta la URL oficial y miniatura; la app solo abre URLs HTTPS de hosts YouTube permitidos. GET `/foro/preguntas` usa `buscar`/`pagina`, y el detalle incluye `respuestas`. Los POST de pregunta y respuesta exigen token y devuelven HTTP 201, sin esquema de cuerpo documentado: la app no depende de campos de respuesta. El tamaño de página del foro no está documentado; la navegación infiere el tamaño observado de la primera página y requiere comprobación física. Ver [H6_REPORT.md](H6_REPORT.md).
 - Foro: GET lista con buscar, alcance todos/matricula y pagina; GET detalle con respuestas; POST pregunta titulo/contenido y POST respuesta contenido con sesión. Los POST no especifican estructuras de respuesta; pendiente. No publicar inscripción académica mediante H0.
 
 ## Errores y límites
@@ -117,3 +119,7 @@ Error común documentado: objeto con `ok` boolean, `error` string, `codigo` stri
 5. **Transversal:** fidelidad runtime respecto a Swagger, campos nullable no declarados, zonas horarias de fechas, límites exactos de tamaño en bytes, fallos de red y rate limit. Todas las pruebas automáticas usarán mocks; cualquier validación manual remota se hará en un hito posterior autorizado.
 
 No son pendientes de implementación de H0: las operaciones están auditadas; estos huecos se mantienen explícitos porque las fuentes públicas no bastan para resolverlos sin acciones fuera del alcance.
+
+## H5 local — estadísticas y fotografías
+
+La OpenAPI 1.5.0 confirma GET /estadisticas con resumen y por_dia, POST /auth/me/foto multipart campo foto, y GET/POST /facturas/{id}/adjuntos multipart campo archivo y categoría foto. JPG/PNG/WebP, máximo 6 MB; hasta cinco adjuntos. Los objetos de respuesta no declaran propiedades required. H5 exige los campos necesarios para presentar o confirmar una operación y trata un 201 incompleto como incierto. Los flujos se aprobaron físicamente posteriormente; se mantiene explícito que no se capturó aquí el esquema íntegro de las respuestas. Ver [H5_REPORT.md](H5_REPORT.md).

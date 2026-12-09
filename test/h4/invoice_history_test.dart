@@ -224,6 +224,17 @@ void main() {
     expect(entry, isNot(contains('id-privado')));
     expect(entry, isNot(contains('acción')));
   });
+
+  test('diagnóstico de cálculo no se clasifica como detalle H4', () {
+    final entry = H4ContractDiagnostics.describe(
+      'POST',
+      '/apix/facturas/calcular',
+      200,
+      {'ok': true},
+    );
+    expect(entry, contains('/facturas/calcular'));
+    expect(entry, isNot(contains('/facturas/{id}')));
+  });
 }
 
 Map<String, dynamic> record() => {

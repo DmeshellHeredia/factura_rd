@@ -8,7 +8,7 @@
 
 **Base:** [REQUIREMENTS.md](REQUIREMENTS.md), [API_CONTRACTS.md](API_CONTRACTS.md), [ARCHITECTURE.md](ARCHITECTURE.md). Pila: Flutter/Dart; dependencias se incorporan por hito según [evaluación](DEPENDENCIES.md).
 
-**Ejecución:** H0 y H0.1 están cerrados. H1.2 reúne P01–P09 aprobados según evidencia comunicada por el estudiante y UX01 probado con mocks. H2.1 reúne P01–P12 de clientes/productos aprobados en el teléfono y H2.2 consolida la evidencia. H3.C quedó validado físicamente; la E31 alcanzó aceptación DGII y la aceptación E32 sigue bloqueada por el resultado externo observado. H4.1 aprobó historial, detalle, PDF y ambos mapas; H4.C resolvió H4-LINK-01 y confirmó un solo POST con reapertura de la hoja desde memoria. Paginación real con varias páginas y caducidad del enlace siguen pendientes. H5–H9 no han comenzado. UX02–UX06, N5, B9 y revisión visual de autenticación se difieren a H7. Antes de cada hito actualizar contratos pendientes y revisar criterios. Fechas propuestas, no calendario oficial confirmado; zona America/Santo_Domingo.
+**Ejecución:** H0 y H0.1 están cerrados. H1.2 reúne P01–P09 aprobados según evidencia comunicada por el estudiante y UX01 probado con mocks. H2.1 reúne P01–P12 de clientes/productos aprobados en el teléfono y H2.2 consolida la evidencia. H3.C quedó validado físicamente; la E31 alcanzó aceptación DGII y la aceptación E32 sigue bloqueada por el resultado externo observado. H4.1 aprobó historial, detalle, PDF y ambos mapas; H4.C resolvió H4-LINK-01 y confirmó un solo POST con reapertura de la hoja desde memoria. Paginación real con varias páginas y caducidad del enlace siguen pendientes. H5 aprobado físicamente; H6 aprobado física y automáticamente. H7 aprobado físicamente; H8–H9 no han comenzado. UX02–UX06, N5, B9 y revisión visual de autenticación se difieren a H7. Antes de cada hito actualizar contratos pendientes y revisar criterios. Fechas propuestas, no calendario oficial confirmado; zona America/Santo_Domingo.
 
 ## Restricciones globales
 
@@ -154,3 +154,5 @@ Riesgos: repositorio privado inaccesible o público antes de revisión, archivos
 ## Ruta crítica y margen
 
 H0 → H1 → H2 → H3 → H4 → H5 → H7 → H8 → H9. H6 depende de H1 y se integra antes de H7. La matrícula y `/auth/me` deben resolverse al abrir H1; el teléfono físico antes de H3. Usar 6–7 diciembre para correcciones, no comprometer extras. Si hay retraso, conservar los ocho módulos y la entrega; nunca eliminar un requisito para incorporar un extra.
+
+Actualización H5 local: Inicio incorpora estadísticas y gráfico; Cuenta permite foto de perfil y el detalle de factura adjuntos con confirmación previa. H5.1 fue aprobada físicamente; ver [H5_REPORT.md](H5_REPORT.md). H6 fue aprobado física y automáticamente; ver [H6_REPORT.md](H6_REPORT.md). H7 fue aprobado físicamente; ver [H7_REPORT.md](H7_REPORT.md).
